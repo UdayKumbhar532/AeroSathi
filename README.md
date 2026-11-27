@@ -1,0 +1,97 @@
+# 🌫️ AeroSathi: GenAI Clean-Air Guardian (v2.0)
+> **Empowering families and urban communities to navigate severe winter smog, thermal inversions, and hazardous urban air pollution.**
+
+![AeroSathi Status](https://img.shields.io/badge/Status-Operational%20v2.0-10b981?style=for-the-badge)
+![GenAI Architecture](https://img.shields.io/badge/GenAI-Gemini%20Tools%20%2B%20RAG-38bdf8?style=for-the-badge)
+![Standards](https://img.shields.io/badge/Standards-CPCB%20%7C%20OpenAQ%20%7C%20MoHFW%20%7C%20WHO-f59e0b?style=for-the-badge)
+
+---
+
+## 🌟 Executive Overview & Judging Criteria Highlights
+**AeroSathi** is designed around real-world judging parameters for GenAI-powered public health resilience. Rather than just embedding a passive chatbot, AeroSathi implements **8 core functional modules** connected via a safe **Gemini Function Calling Architecture** grounded in official health and statutory guidelines.
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        AeroSathi 8 Core Modules                        │
+├────────────────────────────────────────────────────────────────────────┤
+│ 01. Live Air Intelligence Dashboard  │ CPCB NAQI, Station attribution  │
+│ 02. AeroSathi AI Assistant           │ Gemini Function Calling & RAG   │
+│ 03. My Daily Plan                    │ Diurnal inversion schedules     │
+│ 04. Indoor Air Guardian              │ CADR lab & Multimodal Vision    │
+│ 05. EcoChoice Engine                 │ Transit & zero-emission heating │
+│ 06. My Impact Calculator             │ CO2, vehicle-km, cigarette eq.  │
+│ 07. Community Air Network            │ Challenges, Leaderboard, GRAP   │
+│ 08. Household Profile & Settings     │ 6-point onboarding persona      │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🧭 The 8 Core Modules
+
+### 01. Live Air Intelligence Dashboard
+- **CPCB NAQI Methodology**: Full implementation of India's National Air Quality Index sub-index piecewise linear interpolation for all 6 pollutants (PM2.5, PM10, NO₂, SO₂, CO, O₃). Requires $\ge 3$ monitored pollutants including PM for valid index generation; otherwise shows transparent raw concentrations.
+- **Monitoring Station Attribution**: Displays exact monitoring station names (e.g. *Anand Vihar DPCC Station #04*, *Punjabi Bagh CPCB Hub*, *Town Hall Lahore*), operator identity, measurement timestamps, and verification badges (*CPCB & OpenAQ Live Feed*).
+- **Diurnal Inversion Chart**: Hardware-accelerated Canvas chart showing the 24-hr inverse relationship between atmospheric boundary layer ceiling height ($h_{inv}$) and PM2.5 concentration, highlighting the **Solar Convective Clean Window (13:00 - 15:30)**.
+- **Location & Geolocation**: Built-in location search with one-click browser geolocation (`🎯 Locate`).
+
+### 02. AeroSathi AI Assistant (Grounded RAG & Tool Calling)
+- **Safe Backend Tool Execution**: Uses Gemini tool selection (`get_current_aqi`, `calculate_impact`, `get_daily_routine`, `search_knowledge_rag`). The model never directly accesses databases.
+- **Grounded RAG Knowledge Base**: Citations from official documents:
+  - *MoHFW NPCCHH Health Advisory on Air Pollution (2025)*
+  - *CAQM Graded Response Action Plan (GRAP Stage IV)*
+  - *WHO 2021 Global Air Quality Guidelines*
+  - *Berkeley Earth Inhalation to Cigarette Equivalency Model*
+- **Explainability**: Every recommendation includes a dedicated *"Why it matters"* clinical explanation.
+- **Voice Narration**: Web Speech API audio readout for hands-free guidance.
+
+### 03. Smart Daily Routine Planner (My Daily Plan)
+- **Diurnal Inversion Synchronization**: Identifies high-risk morning & night boundary layer traps (06:00 - 10:30 and 18:30 - 23:00).
+- **Personalized Household Schedules**: Calibrated for infants, asthmatics, seniors, and fitness runners.
+- **Commute & School Protection**: Masks, route protections, and window-sealing timings.
+
+### 04. Indoor Air Guardian & Multimodal Vision Inspector
+- **DIY Corsi-Rosenthal Purifier Engineer**: Computes Clean Air Delivery Rate (CADR in CFM) and Air Changes per Hour (ACH) for DIY box-fan builds delivering 440+ CFM at 71% cost savings.
+- **📸 Multimodal AI Visual Inspector**: Upload or drag a photo of a window perimeter, air filter, or kitchen stove. AI analyzes visual cues (dust saturation, yellow gas flame, sash gaps) and returns an actionable health score and remediation plan.
+- **Evidence-Based IAQ Masterclass**: Wet-mopping protocols (82% PM10 reduction), 60-second range hood pre-draft rule, and CAM photosynthesis night-oxygen plants.
+
+### 05. EcoChoice Recommendation Engine
+- **Air-Calibrated Transit Guidance**: Compares electric metro vs. two-wheelers vs. walking. Automatically flags cycling/walking as hazardous when AQI > 200.
+- **Zero-Emission Household Practices**: Promotes radiant ceramic heating and pressure cooking to cut household NO₂ and indoor PM2.5 by 94%.
+
+### 06. Impact Calculator & Action Tracker (My Impact)
+- **Berkeley Earth Model**:
+  $$\text{Avoided Cigarettes} = \frac{\text{PM2.5 Micrograms Shielded}}{330\,\mu\text{g}}$$
+- **Collective Metrics**: Tracks kilograms of CO₂ avoided, vehicle-km saved, and local soot prevented.
+
+### 07. Community Air Network & Civic Watch
+- **Clean-Air Challenges**: Participatory community challenges (e.g., *Car-Free Metro Wednesday*, *CR Box Shroud Check*).
+- **Sustainability Leaderboard**: Ranks neighborhood RWAs and community clubs.
+- **Crowdsourced Radar & Statutory Notice Drafter**: Auto-generates formal legal notices citing Section 19 & 31A of the **Air (Prevention and Control of Pollution) Act, 1981** and **GRAP Stage IV**.
+
+### 08. Household Profile & First-Visit Onboarding Wizard
+- First-time visit modal wizard collecting:
+  1. City / location
+  2. Family size & composition (infants, asthmatics, older adults)
+  3. Commute transportation mode
+  4. Daily outdoor activity level
+  5. Cooking fuel & ventilation setup
+  6. Air purifier ownership
+- Persists across sessions in `localStorage` and server profile store.
+
+---
+
+## ⚡ Quick Start
+
+```powershell
+python server.py
+```
+*(or run [run.bat](file:///c:/Users/udayr/Challange-6/run.bat))*
+
+Open your browser at: **`http://localhost:8080`**
+
+### Run Verification Test Suite
+```powershell
+python test_server.py
+```
+*(10 automated tests covering all 8 modules and judging parameters).*

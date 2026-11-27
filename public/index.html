@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroSathi | GenAI Winter Smog & Urban Air Resilience Companion</title>
+  <meta name="description" content="AeroSathi: GenAI Clean-Air Guardian. Live CPCB air intelligence, smart daily plans, indoor air guardian, multimodal inspection, and community action.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app" class="app-container">
+    <!-- Top Header -->
+    <header class="navbar" role="banner">
+      <div class="nav-left">
+        <div class="brand-logo" tabindex="0" role="link" aria-label="AeroSathi Home">
+          <div class="logo-icon-wrapper" aria-hidden="true">
+            <span class="logo-emoji">🍃</span>
+            <span class="logo-pulse"></span>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">Aero<span>Sathi</span></div>
+            <div class="brand-tagline">GenAI Clean-Air Guardian</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-center">
+        <!-- Search & Station Picker -->
+        <div class="location-picker">
+          <span class="loc-icon" aria-hidden="true">📍</span>
+          <select id="city-selector" aria-label="Select City or Region">
+            <option value="Delhi-NCR" selected>Delhi-NCR, India</option>
+            <option value="Lahore">Lahore, Pakistan</option>
+            <option value="Patna">Patna, India</option>
+            <option value="Lucknow">Lucknow, India</option>
+            <option value="Beijing">Beijing, China</option>
+            <option value="Mumbai">Mumbai, India</option>
+            <option value="London">London, UK</option>
+            <option value="New York">New York, USA</option>
+          </select>
+          <button id="geo-btn" class="geo-btn" title="Detect My Current Location" aria-label="Use current location">
+            🎯 Locate
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <div class="aqi-quick-pill" id="nav-aqi-pill" aria-live="polite">
+          <span class="pill-label">CPCB AQI</span>
+          <span class="pill-val" id="nav-aqi-val">388</span>
+          <span class="pill-status" id="nav-aqi-status">Severe</span>
+        </div>
+        <button id="sos-quick-btn" class="sos-btn" title="Emergency Smog Protocols" aria-label="Emergency Smog SOS Protocol">
+          🚨 Smog SOS
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs (8 Modules) -->
+    <nav class="subnav-tabs" role="tablist" aria-label="AeroSathi Feature Tabs">
+      <button class="tab-btn active" id="tab-btn-dashboard" data-tab="tab-dashboard" role="tab" aria-selected="true" aria-controls="tab-dashboard">
+        <span class="tab-icon" aria-hidden="true">📊</span> 01 Dashboard
+      </button>
+      <button class="tab-btn" id="tab-btn-chat" data-tab="tab-chat" role="tab" aria-selected="false" aria-controls="tab-chat">
+        <span class="tab-icon" aria-hidden="true">💬</span> 02 AI Assistant
+      </button>
+      <button class="tab-btn" id="tab-btn-routine" data-tab="tab-routine" role="tab" aria-selected="false" aria-controls="tab-routine">
+        <span class="tab-icon" aria-hidden="true">🗓️</span> 03 My Daily Plan
+      </button>
+      <button class="tab-btn" id="tab-btn-diy" data-tab="tab-diy" role="tab" aria-selected="false" aria-controls="tab-diy">
+        <span class="tab-icon" aria-hidden="true">🏠</span> 04 Indoor Air
+      </button>
+      <button class="tab-btn" id="tab-btn-eco" data-tab="tab-eco" role="tab" aria-selected="false" aria-controls="tab-eco">
+        <span class="tab-icon" aria-hidden="true">🌱</span> 05 Eco Choices
+      </button>
+      <button class="tab-btn" id="tab-btn-impact" data-tab="tab-impact" role="tab" aria-selected="false" aria-controls="tab-impact">
+        <span class="tab-icon" aria-hidden="true">🛡️</span> 06 My Impact
+      </button>
+      <button class="tab-btn" id="tab-btn-community" data-tab="tab-community" role="tab" aria-selected="false" aria-controls="tab-community">
+        <span class="tab-icon" aria-hidden="true">📢</span> 07 Community
+      </button>
+      <button class="tab-btn" id="tab-btn-profile" data-tab="tab-profile" role="tab" aria-selected="false" aria-controls="tab-profile">
+        <span class="tab-icon" aria-hidden="true">⚙️</span> 08 Profile & Settings
+      </button>
+    </nav>
+
+    <!-- Main Content Viewport -->
+    <main class="content-viewport" id="main-content">
+
+      <!-- ============================================================ -->
+      <!-- TAB 1: LIVE AIR INTELLIGENCE DASHBOARD -->
+      <!-- ============================================================ -->
+      <section id="tab-dashboard" class="tab-panel active" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-dashboard">
+        
+        <!-- Live Station & Attribution Banner -->
+        <div class="station-meta-bar">
+          <div class="sm-left">
+            <span class="pulse-dot-live"></span>
+            <strong>Monitoring Station:</strong>
+            <span id="station-name-display" class="station-title">Anand Vihar, Delhi - DPCC Station #04</span>
+            <span class="meta-divider">&bull;</span>
+            <span id="station-operator" class="meta-tag">DPCC / CPCB CAAQMS</span>
+          </div>
+          <div class="sm-right">
+            <span class="update-time" id="station-updated-display">Updated 12m ago</span>
+            <span class="badge verified" id="source-attribution-badge">CPCB & OpenAQ Live Feed</span>
+          </div>
+        </div>
+
+        <!-- Hero Warning & Inversion Trap Banner -->
+        <div class="hero-alert-banner" id="hero-alert-banner">
+          <div class="alert-icon" aria-hidden="true">⚠️</div>
+          <div class="alert-info">
+            <h3 id="alert-title">Severe Winter Thermal Inversion in Effect</h3>
+            <p id="alert-desc">Surface temperature inversion has compressed the atmospheric boundary layer below 120m. Toxic vehicular soot and PM2.5 are stagnant near ground level.</p>
+          </div>
+          <div class="alert-actions">
+            <span class="window-pill clean">☀️ Solar Clean Window: <strong id="clean-window-txt">13:00 - 15:30</strong></span>
+            <span class="window-pill hazard">⛔ Nocturnal Trap: <strong id="hazard-window-txt">06:00 - 10:30</strong></span>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <!-- Primary CPCB AQI Card -->
+          <div class="metric-card primary-gauge-card">
+            <div class="card-header">
+              <span class="card-title">Air Quality Index (NAQI)</span>
+              <span class="badge" id="cpcb-badge">CPCB Standard</span>
+            </div>
+            <div class="gauge-display">
+              <div class="gauge-number" id="main-aqi-number">388</div>
+              <div class="gauge-sub" id="main-pm25-val">PM2.5: 285.4 µg/m³ (19x WHO Limit)</div>
+              <div class="gauge-bar-wrapper">
+                <div class="gauge-bar-track">
+                  <div class="gauge-bar-fill" id="aqi-meter-fill" style="width: 78%; background-color: var(--severe-red);"></div>
+                </div>
+                <div class="gauge-markers">
+                  <span>Good</span>
+                  <span>Satisfactory</span>
+                  <span>Moderate</span>
+                  <span>Poor</span>
+                  <span>Very Poor</span>
+                  <span>Severe</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 6 Pollutant Sub-Index Grid -->
+            <div class="pollutant-strip">
+              <div class="pol-item">
+                <span class="pol-name">PM2.5</span>
+                <span class="pol-val" id="val-pm25">285.4 µg/m³</span>
+              </div>
+              <div class="pol-item">
+                <span class="pol-name">PM10</span>
+                <span class="pol-val" id="val-pm10">412.0 µg/m³</span>
+              </div>
+              <div class="pol-item">
+                <span class="pol-name">NO₂</span>
+                <span class="pol-val" id="val-no2">78.5 ppb</span>
+              </div>
+              <div class="pol-item">
+                <span class="pol-name">SO₂</span>
+                <span class="pol-val" id="val-so2">24.2 ppb</span>
+              </div>
+              <div class="pol-item">
+                <span class="pol-name">CO</span>
+                <span class="pol-val" id="val-co">3.8 ppm</span>
+              </div>
+              <div class="pol-item">
+                <span class="pol-name">O₃</span>
+                <span class="pol-val" id="val-o3">38.0 ppb</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weather & Thermal Inversion Layer Card -->
+          <div class="metric-card atmospheric-card">
+            <div class="card-header">
+              <span class="card-title">Atmospheric Ceiling & Weather</span>
+              <span class="status-indicator warning" id="inversion-status-pill">Low Boundary Layer</span>
+            </div>
+            <div class="inversion-stats">
+              <div class="stat-box">
+                <div class="stat-icon" aria-hidden="true">📏</div>
+                <div class="stat-content">
+                  <span class="stat-lbl">Inversion Ceiling Height</span>
+                  <span class="stat-val highlight" id="inversion-height">120 meters</span>
+                  <span class="stat-note">Dense particulate compression</span>
+                </div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-icon" aria-hidden="true">🌡️</div>
+                <div class="stat-content">
+                  <span class="stat-lbl">Temperature & Wind</span>
+                  <span class="stat-val" id="temp-wind-val">14.5°C | 4.2 km/h NW</span>
+                  <span class="stat-note">Calm winds allow stagnant accumulation</span>
+                </div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-icon" aria-hidden="true">💧</div>
+                <div class="stat-content">
+                  <span class="stat-lbl">Humidity & Smog Moisture</span>
+                  <span class="stat-val" id="humidity-val">82% (Hygroscopic haze)</span>
+                  <span class="stat-note">Promotes secondary aerosol sulfate growth</span>
+                </div>
+              </div>
+            </div>
+            <div class="inversion-explainer">
+              <strong>💡 GenAI Inversion Advisory:</strong>
+              <p id="inversion-insight-txt">Nocturnal radiative surface cooling has created a temperature inversion blanket. Outdoor aerobic breathing should be postponed until the afternoon convective window.</p>
+            </div>
+          </div>
+
+          <!-- Household Vulnerability Calibrator -->
+          <div class="metric-card family-profile-card">
+            <div class="card-header">
+              <span class="card-title">Family Health Shield</span>
+              <span class="tag">Active Profile</span>
+            </div>
+            <p class="profile-helper">Calibrate health guidance for your household composition:</p>
+            <div class="profile-selector-grid">
+              <button class="profile-btn active" data-profile="family_with_infant" aria-label="Infant or young child">
+                <span class="p-icon" aria-hidden="true">👶</span>
+                <span class="p-label">Infant / Child</span>
+              </button>
+              <button class="profile-btn" data-profile="asthmatic_member" aria-label="Asthma or respiratory allergy">
+                <span class="p-icon" aria-hidden="true">🫁</span>
+                <span class="p-label">Asthma / Allergy</span>
+              </button>
+              <button class="profile-btn" data-profile="elderly_care" aria-label="Elderly senior members">
+                <span class="p-icon" aria-hidden="true">👵</span>
+                <span class="p-label">Elderly (65+)</span>
+              </button>
+              <button class="profile-btn" data-profile="athletic_active" aria-label="Fitness runner or outdoor active">
+                <span class="p-icon" aria-hidden="true">🏃</span>
+                <span class="p-label">Fitness Runner</span>
+              </button>
+            </div>
+            <div class="profile-advisory-box" id="profile-advisory-box">
+              <div class="adv-badge" id="profile-advisory-badge">👶 Child Vulnerability Focus:</div>
+              <p id="profile-advisory-text">Infants breathe 50% more air per kg than adults. Deep lung alveolar deposition of PM2.5 can impair lung development. Restrict morning stroller trips.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 24-Hour Diurnal Chart with Convective Window -->
+        <div class="chart-container-card">
+          <div class="chart-header">
+            <div>
+              <h3>24-Hour Diurnal Smog Cycle & Thermal Inversion Height</h3>
+              <p class="chart-subtitle">Notice how afternoon solar radiation breaks the inversion layer (blue line rises) causing PM2.5 (red line) to drop sharply.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="leg-item"><span class="leg-dot pm"></span> PM2.5 Concentration (µg/m³)</span>
+              <span class="leg-item"><span class="leg-dot inv"></span> Inversion Ceiling (meters)</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="diurnalChart" height="260" aria-label="24 hour diurnal chart" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 2: AEROSATHI AI ASSISTANT (GEMINI RAG & TOOLS) -->
+      <!-- ============================================================ -->
+      <section id="tab-chat" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-chat">
+        <div class="chat-layout">
+          <!-- Chat Sidebar & Quick Prompts -->
+          <div class="chat-sidebar">
+            <div class="assistant-profile">
+              <div class="avatar-aura" aria-hidden="true">🍃</div>
+              <div class="avatar-meta">
+                <h4>AeroSathi AI Orchestrator</h4>
+                <p>Gemini Function Calling & Grounded RAG</p>
+                <span class="online-pill">● Grounded in MoHFW & CPCB</span>
+              </div>
+            </div>
+
+            <div class="voice-toggle-row">
+              <label class="toggle-switch">
+                <input type="checkbox" id="voice-synthesis-toggle" checked aria-label="Enable voice narration">
+                <span class="slider"></span>
+              </label>
+              <span>🔊 Voice Narration Enabled</span>
+            </div>
+
+            <div class="quick-prompts-section">
+              <h5>⚡ Evidence-Grounded Prompts</h5>
+              <div class="quick-prompt-buttons">
+                <button class="quick-btn" data-query="Smog SOS: What emergency steps should I take if a family member has severe coughing or asthma flare-up right now?">
+                  🚨 Smog SOS Emergency Protocol
+                </button>
+                <button class="quick-btn" data-query="How do I build a DIY Corsi-Rosenthal box air purifier with a box fan and MERV-13 filters?">
+                  🛠️ DIY Corsi-Rosenthal Blueprint
+                </button>
+                <button class="quick-btn" data-query="What is the safest outdoor window for children and elderly today given thermal inversion?">
+                  ☀️ Safest Outdoor Clean Window
+                </button>
+                <button class="quick-btn" data-query="Do indoor plants actually filter PM2.5 smog? What are the best nighttime oxygen plants?">
+                  🪴 Indoor Air Plant Facts vs Myths
+                </button>
+                <button class="quick-btn" data-query="How should I configure pediatric N95 masks for school morning commute in heavy smog?">
+                  👶 School Commute & Mask Fit
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Chat Conversation Feed -->
+          <div class="chat-main">
+            <div class="chat-messages" id="chat-messages" aria-live="polite">
+              <div class="chat-msg assistant">
+                <div class="msg-avatar" aria-hidden="true">🍃</div>
+                <div class="msg-bubble">
+                  <p>Namaste! I am <strong>AeroSathi AI</strong>, your clean-air companion.</p>
+                  <p>I connect directly to live CPCB monitoring stations, atmospheric inversion forecasts, and official <strong>MoHFW NPCCHH health advisories</strong>.</p>
+                  <p>I can explain <em>why</em> recommendations matter, optimize your family's routine, inspect room photos for smog leakage, and help you engineer affordable DIY purifiers. Ask me anything!</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chat Input Area -->
+            <form id="chat-form" class="chat-input-bar">
+              <input type="text" id="chat-input" placeholder="Ask AeroSathi anything about smog, routines, DIY purifiers, or health..." autocomplete="off" required aria-label="Chat query input">
+              <button type="submit" class="btn primary-btn send-btn" id="chat-send-btn">
+                <span>Ask AI</span> ✈️
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 3: SMART DAILY ROUTINE PLANNER -->
+      <!-- ============================================================ -->
+      <section id="tab-routine" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-routine">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>Personalized Low-Emission Daily Routine</h2>
+            <p>GenAI customizes your family's hourly activities based on today's thermal inversion forecast, minimizing lung exposure while reducing household emissions.</p>
+          </div>
+          <button id="regenerate-routine-btn" class="btn primary-btn">
+            ✨ Recalibrate Routine with GenAI
+          </button>
+        </div>
+
+        <!-- Household Setup Parameters -->
+        <div class="routine-config-card">
+          <h4>Customize Household Parameters:</h4>
+          <div class="config-grid">
+            <div class="config-item">
+              <label for="config-housing">Housing Archetype:</label>
+              <select id="config-housing">
+                <option value="apartment_mid_floor">Apartment (Mid Floor - Best balance)</option>
+                <option value="ground_floor">Ground Floor (Higher street particulate)</option>
+                <option value="top_floor">Top Floor (Higher rooftop wind exposure)</option>
+                <option value="independent_house">Independent Villa / Standalone</option>
+              </select>
+            </div>
+            <div class="config-item">
+              <label for="config-commute">Commute Mode:</label>
+              <select id="config-commute">
+                <option value="metro_and_walk">Metro + Last-mile Walk</option>
+                <option value="two_wheeler">Motorcycle / Scooter (High direct exposure)</option>
+                <option value="car_ac">Car with Cabin Air Filter / Recirculation</option>
+                <option value="bus">Public Bus Transit</option>
+                <option value="bicycle">Bicycle (High respiratory demand)</option>
+              </select>
+            </div>
+            <div class="config-item">
+              <label for="config-heating">Heating & Cooking Method:</label>
+              <select id="config-heating">
+                <option value="electric_blower">Electric Ceramic / Oil Radiator (Zero Direct Emissions)</option>
+                <option value="room_heater">Halogen / Resistance Coil Heater</option>
+                <option value="wood_fire">Biomass / Firewood / Coal (Severe Hazard)</option>
+                <option value="lpg">LPG / Piped Gas Stove</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Projected Benefit Summary -->
+        <div class="benefit-strip-card" id="routine-benefit-strip">
+          <div class="benefit-item">
+            <span class="ben-icon" aria-hidden="true">🫁</span>
+            <div>
+              <div class="ben-val" id="ben-pm-averted">3,082 µg</div>
+              <div class="ben-lbl">PM2.5 Avoided per Person Today</div>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <span class="ben-icon" aria-hidden="true">🚭</span>
+            <div>
+              <div class="ben-val" id="ben-cigs-saved">9.3 Cigs</div>
+              <div class="ben-lbl">Cellular Cigarette Equivalent Averted</div>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <span class="ben-icon" aria-hidden="true">🌱</span>
+            <div>
+              <div class="ben-val" id="ben-co2-cut">3.8 kg</div>
+              <div class="ben-lbl">Household CO₂ & Soot Cut Today</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline of Daily Routine -->
+        <div class="timeline-container" id="routine-timeline">
+          <!-- Dynamic schedule cards injected by JS -->
+        </div>
+
+        <!-- Tailored Lifestyle Hacks -->
+        <div class="tailored-hacks-card">
+          <h3>💡 GenAI Winter Smog Survival Hacks</h3>
+          <ul id="tailored-hacks-list" class="hacks-list">
+            <!-- Dynamic hacks injected by JS -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 4: INDOOR AIR GUARDIAN & MULTIMODAL INSPECTOR -->
+      <!-- ============================================================ -->
+      <section id="tab-diy" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-diy">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>Indoor Air Guardian & Multimodal Inspector</h2>
+            <p>Engineer high-performance DIY Corsi-Rosenthal air purifiers at 1/5th commercial cost, schedule convective ventilation, and visually inspect household pollution hazards with Multimodal AI.</p>
+          </div>
+        </div>
+
+        <!-- Multimodal AI Household Image Inspector Card -->
+        <div class="multimodal-inspector-card">
+          <div class="card-header">
+            <span class="card-title">📸 Multimodal AI: Room & Filter Visual Inspector</span>
+            <span class="badge verified">AI Vision Diagnostics</span>
+          </div>
+          <p class="calc-desc">Upload or drag a photo of your window seals, air purifier filter, or kitchen cooking area. AeroSathi's vision engine will identify particulate traps, filter saturation, and draft leaks.</p>
+          
+          <div class="inspector-upload-grid">
+            <div class="upload-dropzone" id="image-dropzone">
+              <input type="file" id="image-input" accept="image/*" class="file-hidden-input" aria-label="Upload photo for inspection">
+              <div class="dropzone-content" id="dropzone-prompt">
+                <span class="dz-icon" aria-hidden="true">🖼️</span>
+                <strong>Click or Drag Photo Here</strong>
+                <p>Supports Window Frames, Purifier Filters, Kitchen Stove, or Room Sealing</p>
+              </div>
+              <div id="image-preview-wrap" style="display: none;">
+                <img id="image-preview" src="" alt="Uploaded inspection target">
+              </div>
+            </div>
+
+            <div class="inspector-controls">
+              <div class="form-grp">
+                <label for="inspect-target-select">Inspection Target:</label>
+                <select id="inspect-target-select">
+                  <option value="room_window">Room Perimeter & Window Draft Seals</option>
+                  <option value="air_filter">Air Purifier HEPA/MERV Filter Saturation</option>
+                  <option value="gas_stove">Kitchen Gas Stove & Range Hood Exhaust</option>
+                </select>
+              </div>
+              <div class="form-grp">
+                <label for="inspect-notes">Additional Observations (Optional):</label>
+                <input type="text" id="inspect-notes" placeholder="e.g. Draft feels cool, or filter is 3 months old">
+              </div>
+              <button id="run-inspect-btn" class="btn primary-btn full-width">🔍 Run AI Visual Inspection</button>
+            </div>
+          </div>
+
+          <!-- Inspection Output Box -->
+          <div class="inspection-results-box" id="inspection-results-box" style="display: none;">
+            <div class="ir-header">
+              <h4 id="ir-subject">Inspection Report</h4>
+              <span class="health-score-badge" id="ir-health-score">Health Score: 65/100</span>
+            </div>
+            <div class="ir-status" id="ir-status">Moderate Smog Infiltration Detected</div>
+            <div class="ir-findings">
+              <strong>Visual Findings:</strong>
+              <ul id="ir-findings-list"></ul>
+            </div>
+            <div class="ir-recommendations">
+              <strong>Corrective Action Plan:</strong>
+              <ul id="ir-recs-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <!-- DIY Corsi-Rosenthal Box Interactive Calculator -->
+          <div class="lab-card cr-box-calculator">
+            <div class="card-header">
+              <span class="card-title">🛠️ DIY Corsi-Rosenthal Purifier Engineer</span>
+              <span class="badge verified">Scientifically Proven (EPA/CDC)</span>
+            </div>
+            <p class="calc-desc">Calculate Clean Air Delivery Rate (CADR) and Air Changes per Hour (ACH) for your room dimensions using box fans & MERV-13 filters.</p>
+            
+            <div class="calc-inputs">
+              <div class="input-row">
+                <div class="input-grp">
+                  <label for="room-length">Room Length (meters):</label>
+                  <input type="number" id="room-length" value="4.5" step="0.5" min="1" max="50">
+                </div>
+                <div class="input-grp">
+                  <label for="room-width">Room Width (meters):</label>
+                  <input type="number" id="room-width" value="4.0" step="0.5" min="1" max="50">
+                </div>
+                <div class="input-grp">
+                  <label for="room-height">Ceiling Height (meters):</label>
+                  <input type="number" id="room-height" value="2.8" step="0.1" min="1.5" max="10">
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-grp">
+                  <label for="fan-type">Fan Type:</label>
+                  <select id="fan-type">
+                    <option value="box_fan_20in">20-inch Standard Box Fan (50W, 1800 CFM)</option>
+                    <option value="pedestal_fan">16-inch Pedestal / Stand Fan (1200 CFM)</option>
+                    <option value="exhaust_fan_12in">12-inch Cabin / Exhaust Fan (900 CFM)</option>
+                  </select>
+                </div>
+                <div class="input-grp">
+                  <label for="filter-config">Filter Configuration:</label>
+                  <select id="filter-config">
+                    <option value="4" selected>4-Filter Cube (Maximum Surface Area & Lowest Noise)</option>
+                    <option value="2">2-Filter Wedge (Compact Corner Fit)</option>
+                    <option value="1">1-Filter Direct Attachment (Budget Starter)</option>
+                  </select>
+                </div>
+                <div class="input-grp">
+                  <label for="filter-grade">Filter Grade:</label>
+                  <select id="filter-grade">
+                    <option value="merv13" selected>MERV-13 Electrostatic (85-95% PM2.5 - Recommended)</option>
+                    <option value="merv11">MERV-11 Pleated (65-80% PM2.5)</option>
+                    <option value="merv14">MERV-14 Near-HEPA (90-98% PM2.5)</option>
+                    <option value="hepa_h11">True HEPA H11 Sheet (98%+ PM2.5)</option>
+                  </select>
+                </div>
+              </div>
+              <button id="calculate-cadr-btn" class="btn primary-btn full-width">⚡ Calculate CADR & Cost Savings</button>
+            </div>
+
+            <!-- CADR Results Display -->
+            <div class="cadr-results-box" id="cadr-results-box">
+              <div class="cadr-stat-row">
+                <div class="cadr-item">
+                  <span class="cadr-val" id="res-cadr-cfm">442 CFM</span>
+                  <span class="cadr-lbl">Clean Air Delivery (CADR)</span>
+                </div>
+                <div class="cadr-item">
+                  <span class="cadr-val highlight" id="res-ach">14.9 ACH</span>
+                  <span class="cadr-lbl">Air Changes / Hour</span>
+                </div>
+                <div class="cadr-item">
+                  <span class="cadr-val" id="res-clean-time">11 mins</span>
+                  <span class="cadr-lbl">Time to 80% PM2.5 Drop</span>
+                </div>
+              </div>
+              <div class="cost-comparison-bar">
+                <div class="cost-stat">
+                  <span>DIY Build Cost: <strong id="res-diy-cost">₹4,400 ($52)</strong></span>
+                  <span>Commercial HEPA Equivalent: <strong>₹14,999 ($180)</strong></span>
+                </div>
+                <div class="savings-tag">🎉 Saves <span id="res-savings-pct">71</span>% with superior airflow!</div>
+              </div>
+
+              <!-- Step by Step Assembly Blueprint -->
+              <div class="assembly-blueprint">
+                <h4>📐 5-Minute Assembly Guide:</h4>
+                <ol id="assembly-steps-list">
+                  <li>Construct a 4-sided cube using the 4 MERV-13 filters with airflow directional arrows pointing INWARD.</li>
+                  <li>Seal bottom base using a square cardboard floor cutout with duct tape.</li>
+                  <li>Place 20-inch box fan facing UPWARD on top of the cube; seal all edges with duct tape to prevent air leaks.</li>
+                  <li>Cut a cardboard circular shroud (donut) over the fan face with an opening matching the blade circle to stop blade-tip back-eddies (boosts airflow efficiency by 22%).</li>
+                  <li>Plug in and run on medium speed. Replace filters after 90 days of severe winter smog.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scientific Indoor Hacks Library -->
+          <div class="lab-card iaq-hacks-library">
+            <div class="card-header">
+              <span class="card-title">🧪 Evidence-Based IAQ Masterclass</span>
+              <span class="tag">Frugal & High Impact</span>
+            </div>
+
+            <div class="hack-accordion">
+              <div class="hack-accordion-item">
+                <div class="hack-acc-header">
+                  <span class="h-icon" aria-hidden="true">🧹</span>
+                  <strong>Wet-Mopping vs Dry Brooming Protocol</strong>
+                </div>
+                <p>Dry brooming resuspends coarse PM10 and settled toxic particulates into the breathing zone for up to 4 hours. <em>Always damp-mop with a microfiber cloth</em> using warm water and a dash of mild vinegar. Cuts suspended dust by 82%.</p>
+              </div>
+
+              <div class="hack-accordion-item">
+                <div class="hack-acc-header">
+                  <span class="h-icon" aria-hidden="true">🍳</span>
+                  <strong>The 60-Second Range Hood Pre-Draft Rule</strong>
+                </div>
+                <p>Gas stoves emit dangerous levels of NO₂ and ultrafine acrolein particles. Turn on your kitchen exhaust <em>60 seconds before</em> lighting the burner to create an established updraft, and keep it running for 5 minutes after cooking finishes.</p>
+              </div>
+
+              <div class="hack-accordion-item">
+                <div class="hack-acc-header">
+                  <span class="h-icon" aria-hidden="true">🪟</span>
+                  <strong>Convective Ventilation Window Timer</strong>
+                </div>
+                <p>Do NOT leave windows permanently sealed for weeks; CO₂ and VOCs will cause brain fog and fatigue. Only ventilate during the <strong>Solar Convective Window (13:00 - 15:30)</strong> when sunlight lifts the inversion cap. Cross-ventilate for 30 minutes, then re-seal.</p>
+              </div>
+
+              <div class="hack-accordion-item">
+                <div class="hack-acc-header">
+                  <span class="h-icon" aria-hidden="true">🪴</span>
+                  <strong>CAM Photosynthesis Bedroom Plants</strong>
+                </div>
+                <p>Most plants produce CO₂ at night. Snake Plants (Sansevieria Trifasciata) and Spider Plants practice Crassulacean Acid Metabolism (CAM), absorbing CO₂ and releasing oxygen <em>at night</em> while your room is sealed against winter smog.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 5: ECOCHOICE RECOMMENDATION ENGINE -->
+      <!-- ============================================================ -->
+      <section id="tab-eco" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-eco">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>EcoChoice Recommendation Engine</h2>
+            <p>Sustainable transit, low-emission heating alternatives, and household consumption choices tailored to your local air quality.</p>
+          </div>
+        </div>
+
+        <div class="eco-grid">
+          <div class="eco-card">
+            <div class="card-header">
+              <span class="card-title">🚇 Clean Commute & Transit Alternatives</span>
+              <span class="badge">Air-Calibrated</span>
+            </div>
+            <div class="eco-options-list" id="eco-transit-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <div class="eco-card">
+            <div class="card-header">
+              <span class="card-title">🔥 Cleaner Heating & Cooking Practices</span>
+              <span class="badge verified">Direct Emission Reduction</span>
+            </div>
+            <div class="eco-options-list" id="eco-household-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 6: IMPACT CALCULATOR & ACTION TRACKER -->
+      <!-- ============================================================ -->
+      <section id="tab-impact" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-impact">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>Direct Health & Emission Impact Simulator</h2>
+            <p>Calculate exactly how many toxic PM2.5 micrograms you shielded your family from, and how many kilograms of emissions your collective choices prevented.</p>
+          </div>
+        </div>
+
+        <div class="simulator-wrapper">
+          <div class="sim-controls-card">
+            <h3>Configure Impact Parameters</h3>
+            <div class="sim-slider-group">
+              <div class="slider-row">
+                <label for="sim-days-range">Winter Duration: <span id="days-val-lbl">30</span> Days</label>
+                <input type="range" id="sim-days-range" min="7" max="90" value="30">
+              </div>
+              <div class="slider-row">
+                <label for="sim-family-range">Family Members Protected: <span id="family-val-lbl">4</span> People</label>
+                <input type="range" id="sim-family-range" min="1" max="10" value="4">
+              </div>
+            </div>
+
+            <h4>Select Active Resilience Measures:</h4>
+            <div class="action-checkbox-grid">
+              <label class="action-check-item">
+                <input type="checkbox" id="act-purifier" checked>
+                <span class="custom-chk"></span>
+                <div>
+                  <strong>DIY Corsi-Rosenthal / HEPA Purifiers</strong>
+                  <p>Cuts indoor PM2.5 by ~45% continuous</p>
+                </div>
+              </label>
+
+              <label class="action-check-item">
+                <input type="checkbox" id="act-n95" checked>
+                <span class="custom-chk"></span>
+                <div>
+                  <strong>Airtight N95 / FFP2 Masks in Commute</strong>
+                  <p>Blocks 95% of inhaled tailpipe soot during travel</p>
+                </div>
+              </label>
+
+              <label class="action-check-item">
+                <input type="checkbox" id="act-heater" checked>
+                <span class="custom-chk"></span>
+                <div>
+                  <strong>Zero-Emission Radiant / Thermal Heating</strong>
+                  <p>Replaces unvented coal/wood fires and prevents indoor CO spikes</p>
+                </div>
+              </label>
+
+              <label class="action-check-item">
+                <input type="checkbox" id="act-carpool" checked>
+                <span class="custom-chk"></span>
+                <div>
+                  <strong>Clean Commute / Metro / Carpool</strong>
+                  <p>Reduces neighborhood vehicular ground emissions</p>
+                </div>
+              </label>
+
+              <label class="action-check-item">
+                <input type="checkbox" id="act-mopping" checked>
+                <span class="custom-chk"></span>
+                <div>
+                  <strong>Wet-Mopping & Pre-Draft Exhaust Protocol</strong>
+                  <p>Suppresses resuspended dust and culinary VOCs</p>
+                </div>
+              </label>
+            </div>
+            <button id="run-sim-btn" class="btn primary-btn full-width">⚡ Simulate Quantified Impact</button>
+          </div>
+
+          <!-- Simulation Visual Results -->
+          <div class="sim-results-card">
+            <div class="card-header">
+              <span class="card-title">🫁 Quantified Health Shield Results</span>
+              <span class="badge" id="sim-efficiency-badge">83% Inhalation Shielded</span>
+            </div>
+
+            <div class="shield-meter-container">
+              <div class="shield-circle">
+                <span class="cigs-count" id="sim-cigs-count">196.4</span>
+                <span class="cigs-lbl">Cigarette Equivalents Averted</span>
+                <span class="cigs-sub">Per Person over <span id="sim-days-display">30</span> days</span>
+              </div>
+            </div>
+
+            <div class="stat-pills-row">
+              <div class="stat-pill">
+                <span class="sp-num" id="sim-pm-person">64,800 µg</span>
+                <span class="sp-lbl">PM2.5 Averted per Individual</span>
+              </div>
+              <div class="stat-pill">
+                <span class="sp-num highlight" id="sim-pm-family">259.2 mg</span>
+                <span class="sp-lbl">Total Family Lung Exposure Prevented</span>
+              </div>
+            </div>
+
+            <div class="community-savings-banner">
+              <h4>🌍 Community Emission Reductions Prevented by Your Choices:</h4>
+              <div class="comm-stats">
+                <div class="cs-item">
+                  <span class="cs-icon" aria-hidden="true">☁️</span>
+                  <span class="cs-val" id="sim-co2-prevented">159.0 kg</span>
+                  <span class="cs-lbl">CO₂ Emissions Averted</span>
+                </div>
+                <div class="cs-item">
+                  <span class="cs-icon" aria-hidden="true">🚗</span>
+                  <span class="cs-val" id="sim-vkm-prevented">450 km</span>
+                  <span class="cs-lbl">Vehicle-km Avoided</span>
+                </div>
+                <div class="cs-item">
+                  <span class="cs-icon" aria-hidden="true">🌫️</span>
+                  <span class="cs-val" id="sim-soot-prevented">4.8 kg</span>
+                  <span class="cs-lbl">Direct Atmospheric Soot Prevented</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="clinical-quote" id="sim-clinical-quote">
+              "By following these routines for 30 days, your family shields their lungs from 259.2 milligrams of toxic heavy metal-laden PM2.5 particles, preventing the cellular equivalent of smoking 196.4 cigarettes each."
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 7: COMMUNITY AIR NETWORK & CIVIC WATCH -->
+      <!-- ============================================================ -->
+      <section id="tab-community" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-community">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>Community Air Network & Civic Action</h2>
+            <p>Join neighborhood clean-air challenges, track collective impact, crowdsource localized smog hotspots, and auto-generate legal petitions under the Air Act 1981.</p>
+          </div>
+        </div>
+
+        <!-- Clean Air Challenges & Leaderboard Grid -->
+        <div class="community-top-grid">
+          <div class="community-card">
+            <div class="card-header">
+              <span class="card-title">🏆 Active Clean-Air Challenges</span>
+              <span class="badge verified">Join & Earn Badges</span>
+            </div>
+            <div class="challenges-list" id="challenges-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <div class="community-card">
+            <div class="card-header">
+              <span class="card-title">🌟 Neighborhood Sustainability Leaderboard</span>
+              <span class="tag">Community Impact</span>
+            </div>
+            <div class="leaderboard-table-wrap">
+              <table class="leaderboard-table" id="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Community / RWA</th>
+                    <th>Points</th>
+                    <th>CO₂ Cut</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-tbody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="community-grid">
+          <!-- Active Hotspot Feed -->
+          <div class="community-card active-feed-card">
+            <div class="card-header">
+              <span class="card-title">🚨 Hyperlocal Incident Radar</span>
+              <span class="status-indicator live">Live Crowdsource</span>
+            </div>
+            <div class="alerts-stream" id="alerts-stream">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Report New Hotspot & AI Grievance Generator -->
+          <div class="community-card report-generator-card">
+            <div class="card-header">
+              <span class="card-title">📝 Report Hotspot & Generate Civic Notice</span>
+              <span class="badge">Statutory GRAP Protocol</span>
+            </div>
+            <p class="form-desc">Spotted illegal garbage burning or uncontrolled dust? AeroSathi auto-drafts a formal legal petition citing the Air Act 1981 to dispatch to municipal officers.</p>
+            
+            <form id="hotspot-form" class="hotspot-form">
+              <div class="form-grp">
+                <label for="report-type">Incident Type:</label>
+                <select id="report-type" required>
+                  <option value="Biomass / Leaf / Trash Burning">Open Biomass / Leaf / Garbage Burning</option>
+                  <option value="Uncovered Construction Debris & Dust">Uncovered Construction Debris / Demolition Dust</option>
+                  <option value="Industrial Chimney Fugitive Emission">Industrial Boiler / Chimney Black Smoke</option>
+                  <option value="Diesel Generator Set in Sealed Area">Illegal Heavy Diesel Generator (DG Set) Run</option>
+                </select>
+              </div>
+
+              <div class="form-grp">
+                <label for="report-location">Exact Location / Landmark:</label>
+                <input type="text" id="report-location" placeholder="e.g. Near Metro Pillar 142, Main Market Road" required>
+              </div>
+
+              <div class="form-row">
+                <div class="form-grp">
+                  <label for="report-name">Your Name / Organization:</label>
+                  <input type="text" id="report-name" placeholder="Resident / RWA Clean Air Club" value="Concerned Citizen">
+                </div>
+                <div class="form-grp">
+                  <label for="report-severity">Severity:</label>
+                  <select id="report-severity">
+                    <option value="Severe">Severe (Immediate breathing distress)</option>
+                    <option value="High" selected>High (Thick dense plume)</option>
+                    <option value="Moderate">Moderate</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="btn-group">
+                <button type="submit" class="btn primary-btn">📢 Submit to Community Watch</button>
+                <button type="button" id="btn-generate-letter" class="btn secondary-btn">⚖️ Draft Legal Grievance Notice</button>
+              </div>
+            </form>
+
+            <!-- Generated Civic Letter Output -->
+            <div class="civic-letter-box" id="civic-letter-box" style="display: none;">
+              <div class="letter-top-bar">
+                <span>Formal Notice Ready (Air Act 1981 & CAQM)</span>
+                <button id="btn-copy-letter" class="btn copy-btn">📋 Copy Notice</button>
+              </div>
+              <textarea id="civic-letter-text" readonly rows="12" aria-label="Generated legal grievance notice"></textarea>
+              <div class="authorities-list" id="authorities-list">
+                <!-- Authorities contacts -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 8: PROFILE & SETTINGS (PERSONALIZATION PERSONA) -->
+      <!-- ============================================================ -->
+      <section id="tab-profile" class="tab-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-profile">
+        <div class="panel-header-banner">
+          <div class="banner-text">
+            <h2>Household Profile & Settings</h2>
+            <p>Customize your household's profile, vulnerable members, commute habits, and accessibility preferences. All recommendations recalibrate automatically.</p>
+          </div>
+        </div>
+
+        <div class="profile-settings-wrapper">
+          <form id="profile-settings-form" class="settings-form-grid">
+            <div class="settings-card">
+              <h3>🏠 Location & Household Composition</h3>
+              <div class="form-grp">
+                <label for="prof-location">Home Location / City:</label>
+                <input type="text" id="prof-location" value="Delhi-NCR">
+              </div>
+              <div class="form-grp">
+                <label for="prof-family-size">Family Size (Members):</label>
+                <input type="number" id="prof-family-size" value="4" min="1" max="20">
+              </div>
+              <div class="checkbox-row">
+                <label class="custom-check-lbl">
+                  <input type="checkbox" id="prof-has-children" checked>
+                  <span>Household includes Infants or School-age Children</span>
+                </label>
+              </div>
+              <div class="checkbox-row">
+                <label class="custom-check-lbl">
+                  <input type="checkbox" id="prof-has-seniors" checked>
+                  <span>Household includes Older Adults (Age 65+)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <h3>🚗 Commute & Lifestyle Parameters</h3>
+              <div class="form-grp">
+                <label for="prof-commute">Primary Commute Mode:</label>
+                <select id="prof-commute">
+                  <option value="metro_and_walk" selected>Metro + Last-mile Walk</option>
+                  <option value="two_wheeler">Two-Wheeler (Motorcycle / Scooter)</option>
+                  <option value="car_ac">Car with AC / Cabin Recirculation</option>
+                  <option value="bus">Public Bus Transit</option>
+                  <option value="bicycle">Bicycle</option>
+                </select>
+              </div>
+              <div class="form-grp">
+                <label for="prof-activity">Daily Outdoor Activity Level:</label>
+                <select id="prof-activity">
+                  <option value="light">Light (Mostly indoors)</option>
+                  <option value="moderate" selected>Moderate (Daily commute & errands)</option>
+                  <option value="active">High (Outdoor sports, running, labor)</option>
+                </select>
+              </div>
+              <div class="form-grp">
+                <label for="prof-cooking">Cooking Fuel & Ventilation:</label>
+                <select id="prof-cooking">
+                  <option value="lpg" selected>LPG Gas Stove with Exhaust Hood</option>
+                  <option value="lpg_no_hood">LPG Stove WITHOUT Exhaust Fan</option>
+                  <option value="electric_induction">Electric Induction / Clean Energy</option>
+                  <option value="biomass">Biomass / Firewood Chulha</option>
+                </select>
+              </div>
+              <div class="checkbox-row">
+                <label class="custom-check-lbl">
+                  <input type="checkbox" id="prof-has-purifier">
+                  <span>Household owns a HEPA Air Purifier or DIY CR Box</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="settings-card full-span">
+              <button type="submit" class="btn primary-btn">💾 Save & Recalibrate AeroSathi</button>
+              <button type="button" id="reopen-onboarding-btn" class="btn secondary-btn">🔄 Re-run Setup Wizard</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- FIRST-VISIT ONBOARDING SETUP WIZARD MODAL -->
+    <!-- ============================================================ -->
+    <div id="onboarding-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-dialog onboarding-dialog">
+        <div class="modal-header">
+          <div class="modal-title">🍃 Welcome to AeroSathi: Quick Personalization</div>
+          <button class="modal-close-btn" id="onboarding-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="onboarding-intro">To tailor low-emission routines and calculate your exact lung protection, answer these 6 quick questions:</p>
+          
+          <form id="onboarding-form" class="onboarding-form">
+            <div class="onboarding-step active">
+              <label>1. Where do you live?</label>
+              <select id="ob-location" class="onboarding-input">
+                <option value="Delhi-NCR">Delhi-NCR, India</option>
+                <option value="Lahore">Lahore, Pakistan</option>
+                <option value="Patna">Patna, India</option>
+                <option value="Lucknow">Lucknow, India</option>
+                <option value="Beijing">Beijing, China</option>
+                <option value="Mumbai">Mumbai, India</option>
+                <option value="London">London, UK</option>
+                <option value="New York">New York, USA</option>
+              </select>
+
+              <label>2. Who lives in your household?</label>
+              <div class="ob-check-grp">
+                <label><input type="checkbox" id="ob-children" checked> Children / Infants</label>
+                <label><input type="checkbox" id="ob-seniors" checked> Elderly Seniors (65+)</label>
+                <label><input type="checkbox" id="ob-asthma" checked> Asthmatic / Allergy Patients</label>
+              </div>
+
+              <label>3. How do you travel to work/school?</label>
+              <select id="ob-commute" class="onboarding-input">
+                <option value="metro_and_walk">Metro / Train + Walk</option>
+                <option value="two_wheeler">Two-Wheeler (Motorcycle / Scooter)</option>
+                <option value="car_ac">Car with AC</option>
+                <option value="bus">Public Bus</option>
+                <option value="bicycle">Bicycle</option>
+              </select>
+
+              <label>4. What is your cooking & heating setup?</label>
+              <select id="ob-cooking" class="onboarding-input">
+                <option value="lpg">LPG Stove with Exhaust Range Hood</option>
+                <option value="lpg_no_hood">LPG Stove WITHOUT Range Hood</option>
+                <option value="electric_induction">Electric Induction / Clean Energy</option>
+              </select>
+
+              <label>5. Do you already have an air purifier?</label>
+              <div class="ob-radio-grp">
+                <label><input type="radio" name="ob-purifier" value="yes"> Yes (Commercial HEPA)</label>
+                <label><input type="radio" name="ob-purifier" value="diy"> Yes (DIY Corsi-Rosenthal)</label>
+                <label><input type="radio" name="ob-purifier" value="no" checked> No (Want to build DIY or buy)</label>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="submit" class="btn primary-btn full-width">🚀 Launch My AeroSathi Dashboard</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emergency SOS Modal -->
+    <div id="sos-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-title">🚨 AeroSathi Emergency Smog SOS Protocol</div>
+          <button class="modal-close-btn" id="sos-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="sos-step">
+            <div class="step-num">1</div>
+            <div class="step-desc">
+              <strong>Create an Immediate Clean Room Sanctuary:</strong>
+              <p>Move vulnerable members (infants, asthmatics, seniors) into the smallest interior bedroom with the fewest windows. Close doors and pack damp rolled towels tightly beneath all door thresholds.</p>
+            </div>
+          </div>
+          <div class="sos-step">
+            <div class="step-num">2</div>
+            <div class="step-desc">
+              <strong>Max Out Air Purifiers:</strong>
+              <p>Switch your HEPA or DIY Corsi-Rosenthal unit to HIGH / TURBO mode. Elevate the unit at least 2 feet off the ground for optimal circular suction.</p>
+            </div>
+          </div>
+          <div class="sos-step">
+            <div class="step-num">3</div>
+            <div class="step-desc">
+              <strong>Upright Tripod Posture:</strong>
+              <p>If experiencing shortness of breath, sit upright and lean forward slightly resting hands on knees. This expands diaphragm capacity and reduces bronchial resistance.</p>
+            </div>
+          </div>
+          <div class="sos-step">
+            <div class="step-num">4</div>
+            <div class="step-desc">
+              <strong>Emergency Helplines:</strong>
+              <p>Ambulance Emergency: <strong>102 / 108</strong> | National Emergency: <strong>112</strong> | CPCB Air Hotline: <strong>1800-180-1717</strong></p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn primary-btn full-width" id="sos-confirm-btn">I Understand & Am Taking Precautions</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer" role="contentinfo">
+      <div class="footer-content">
+        <div class="foot-left">
+          <strong>AeroSathi Clean-Air Network</strong> &bull; Grounded in CPCB, OpenAQ, MoHFW NPCCHH & Berkeley Earth Science
+        </div>
+        <div class="foot-right">
+          <span>Targeting Severe Winter Smog & Thermal Inversions &bull; Safe AI Function Calling Architecture</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="aqi-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
