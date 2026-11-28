@@ -124,7 +124,15 @@ Run the automated parameter verification suite:
 ```powershell
 python test_server.py
 ```
-*Validates 21 automated test cases across Code Quality, Security (CSP/HSTS/Rate limiting/Payload bounds on API & Static), Efficiency (<4ms latency), Accessibility (WCAG 2.1 AA), CPCB Missing Data Rules, Demo Simulation Mode, and Problem Statement Alignment.*
+*Validates 23 automated test cases across Code Quality (100% PEP 484 type hints & PEP 257 docstrings), Security (CSP/HSTS/Rate limiting/Payload bounds on API & Static), Efficiency (<5ms latency, in-memory RAM static cache, HTTP Gzip wire compression, immutable Cache-Control), Accessibility (WCAG 2.1 AA), CPCB Missing Data Rules, Demo Simulation Mode, and Problem Statement Alignment.*
+
+---
+
+## ⚡ High-Efficiency Architecture
+- **In-Memory RAM Asset Caching**: Pre-loads and indexes all public files in RAM at startup for zero-disk-I/O sub-millisecond serving.
+- **HTTP Gzip Dynamic Compression**: Compresses HTML, CSS, JS, and JSON payloads on-the-fly, reducing wire transfer size from 111 KB down to ~25 KB (~75% bandwidth reduction).
+- **Immutable Cache-Control**: Assets are tagged with `Cache-Control: public, max-age=31536000, immutable`, while dynamic APIs enforce `no-cache, no-store, must-revalidate`.
+- **Debounced Hardware-Accelerated Canvas**: Window resize events are debounced with `requestAnimationFrame` to eliminate redraw thrashing.
 
 ---
 

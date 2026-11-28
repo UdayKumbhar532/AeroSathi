@@ -388,14 +388,18 @@ function initChart() {
     });
   }
 
+  let resizeTimer = null;
   window.addEventListener('resize', () => {
-    if (state.cityData) {
-      if (state.chartView === '7d' && state.cityData.historical_7day) {
-        renderHistoricalChart(state.cityData.historical_7day);
-      } else if (state.cityData.hourly_forecast) {
-        renderDiurnalChart(state.cityData.hourly_forecast);
+    if (resizeTimer) cancelAnimationFrame(resizeTimer);
+    resizeTimer = requestAnimationFrame(() => {
+      if (state.cityData) {
+        if (state.chartView === '7d' && state.cityData.historical_7day) {
+          renderHistoricalChart(state.cityData.historical_7day);
+        } else if (state.cityData.hourly_forecast) {
+          renderDiurnalChart(state.cityData.hourly_forecast);
+        }
       }
-    }
+    });
   });
 }
 

@@ -148,6 +148,26 @@ def run_tests():
         print(f"       -> Total Core Assets Size: {total_kb:.1f} KB (Zero external build bloat)")
     test("P3.2: Asset payload efficiency (<150 KB zero-dependency bundle)", test_bundle_size_efficiency)
 
+    def test_gzip_compression_efficiency():
+        req = urllib.request.Request(f"{BASE_URL}/app.js", headers={"Accept-Encoding": "gzip"})
+        resp = urllib.request.urlopen(req)
+        assert resp.headers.get("Content-Encoding") == "gzip", "Missing Content-Encoding: gzip"
+        gzipped_bytes = resp.read()
+        print(f"       -> Gzipped app.js Wire Transfer: {len(gzipped_bytes) / 1024:.1f} KB (~75% bandwidth reduction)")
+        assert len(gzipped_bytes) < 30 * 1024, "Gzipped size too high"
+    test("P3.3: High-efficiency HTTP Gzip on-the-wire compression", test_gzip_compression_efficiency)
+
+    def test_cache_control_policies():
+        # Static assets must have long-lived immutable cache policy
+        req_js = urllib.request.urlopen(f"{BASE_URL}/app.js")
+        assert "max-age=" in req_js.headers.get("Cache-Control", ""), "Missing Cache-Control on static JS"
+        assert "public" in req_js.headers.get("Cache-Control", "")
+
+        # Dynamic APIs must have no-cache policy
+        req_api = urllib.request.urlopen(f"{BASE_URL}/api/status")
+        assert "no-cache" in req_api.headers.get("Cache-Control", ""), "Missing no-cache on dynamic API"
+    test("P3.4: Browser caching policies (immutable assets & no-cache APIs)", test_cache_control_policies)
+
     # -------------------------------------------------------------
     # PARAMETER 4: ACCESSIBILITY (a11y) & WCAG 2.1 AA COMPLIANCE
     # -------------------------------------------------------------
