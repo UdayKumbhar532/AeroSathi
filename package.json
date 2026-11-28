@@ -1,9 +1,10 @@
 {
   "name": "aerosathi",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "GenAI-Powered Winter Smog & Urban Air Resilience Companion for Families and Communities",
   "main": "server.py",
   "scripts": {
+    "build": "echo 'Static assets ready'",
     "start": "python server.py",
     "test": "python test_server.py"
   },
