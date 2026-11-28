@@ -1,0 +1,2 @@
+# AeroSathi Python Serverless Runtime
+# Zero external package dependencies - utilizes native Python 3 standard library
