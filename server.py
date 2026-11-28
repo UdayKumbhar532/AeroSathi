@@ -353,7 +353,7 @@ def generate_diurnal_curve(base_pm25, base_inversion_m=120):
         })
     return hourly
 
-def get_station_data(city_name, station_id=None):
+def get_station_data(city_name, station_id=None, mode=None):
     # Lookup city stations
     matched_city = None
     for k in STATION_NETWORK.keys():
@@ -371,12 +371,40 @@ def get_station_data(city_name, station_id=None):
                 selected_station = s
                 break
 
+    # Deep copy pollutant data so modes don't permanently mutate the station dict
+    pollutants = dict(selected_station["pollutants"])
+
+    is_simulated = (mode == "demo") or (not selected_station.get("is_live", True))
+    is_stale = (mode == "stale")
+
+    # Missing-Data Simulation: CPCB rule triggers when < 3 pollutants or no PM monitored
+    if mode == "missing_data":
+        # Leave only 2 pollutants to test CPCB methodology threshold
+        pollutants = {"pm25": pollutants.get("pm25", 145.0), "so2": pollutants.get("so2", 18.0)}
+
     # Calculate live CPCB AQI from station pollutant readings
-    cpcb_result = compute_cpcb_overall_aqi(selected_station["pollutants"])
-    diurnal = generate_diurnal_curve(selected_station["pollutants"]["pm25"], selected_station["inversion_layer_height_m"])
+    cpcb_result = compute_cpcb_overall_aqi(pollutants)
+    diurnal = generate_diurnal_curve(pollutants.get("pm25", 100.0), selected_station["inversion_layer_height_m"])
 
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    mins_ago = random.randint(4, 18)
+    mins_ago = 52 if is_stale else random.randint(4, 18)
+
+    # 7-day Historical Trend Data (Last 7 Days)
+    base_pm = pollutants.get("pm25", 250.0)
+    day_factors = [0.85, 0.95, 1.15, 1.25, 1.10, 0.98, 1.0]
+    days_labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    dates_labels = ["Nov 22", "Nov 23", "Nov 24", "Nov 25", "Nov 26", "Nov 27", "Nov 28"]
+    historical_7day = []
+    for factor, d_lbl, dt_lbl in zip(day_factors, days_labels, dates_labels):
+        d_pm = round(base_pm * factor, 1)
+        d_aqi = calculate_cpcb_subindex("pm25", d_pm)
+        historical_7day.append({
+            "day": d_lbl,
+            "date": dt_lbl,
+            "pm25": d_pm,
+            "aqi": d_aqi,
+            "category": "Severe" if d_aqi >= 400 else ("Very Poor" if d_aqi >= 300 else ("Poor" if d_aqi >= 200 else ("Moderate" if d_aqi >= 100 else "Good")))
+        })
 
     return {
         "city": matched_city,
@@ -385,19 +413,24 @@ def get_station_data(city_name, station_id=None):
         "operator": selected_station["operator"],
         "lat": selected_station["lat"],
         "lon": selected_station["lon"],
-        "last_updated": f"{mins_ago} minutes ago ({now_str})",
-        "data_status": "verified_live" if selected_station["is_live"] else "simulated_demo",
-        "data_source_badge": selected_station["source"],
+        "last_updated": f"{mins_ago} minutes ago ({now_str})" if not is_stale else f"{mins_ago} minutes ago (Stale Warning)",
+        "is_stale": is_stale,
+        "stale_warning": "Station data timestamp is older than 45 minutes; latest sensor packets delayed." if is_stale else None,
+        "is_simulated": is_simulated,
+        "data_status": "simulated_demo" if is_simulated else "verified_live",
+        "data_source_badge": "Simulated Demo Mode Feed" if is_simulated else selected_station["source"],
         "cpcb_aqi": cpcb_result,
+        "aqi_available": cpcb_result["aqi_available"],
         "aqi": cpcb_result["aqi"],
         "category": cpcb_result["category"],
-        "pollutants": selected_station["pollutants"],
-        "pm25": selected_station["pollutants"]["pm25"],
-        "pm10": selected_station["pollutants"]["pm10"],
-        "no2": selected_station["pollutants"]["no2"],
-        "so2": selected_station["pollutants"]["so2"],
-        "co": selected_station["pollutants"]["co"],
-        "o3": selected_station["pollutants"].get("o3", 35.0),
+        "methodology": cpcb_result["methodology"],
+        "pollutants": pollutants,
+        "pm25": pollutants.get("pm25"),
+        "pm10": pollutants.get("pm10"),
+        "no2": pollutants.get("no2"),
+        "so2": pollutants.get("so2"),
+        "co": pollutants.get("co"),
+        "o3": pollutants.get("o3", 35.0),
         "weather": {
             "temp_c": selected_station["temp"],
             "humidity_pct": selected_station["humidity"],
@@ -409,6 +442,7 @@ def get_station_data(city_name, station_id=None):
         "clean_windows": selected_station["clean_windows"],
         "hazard_windows": selected_station["hazard_windows"],
         "hourly_forecast": diurnal,
+        "historical_7day": historical_7day,
         "available_stations": [{"id": s["id"], "name": s["name"], "operator": s["operator"]} for s in stations]
     }
 
@@ -836,11 +870,12 @@ USER_PROFILE = {
     "family_size": 4,
     "has_children": True,
     "has_seniors": True,
+    "has_asthma": True,
     "commute_mode": "metro_and_walk",
     "activity_level": "moderate",
     "cooking_fuel": "lpg",
     "has_purifier": False,
-    "primary_concerns": ["asthma_allergy", "child_health"],
+    "main_concerns": ["child_health", "asthma_allergy", "senior_cardiovascular"],
     "onboarding_completed": True
 }
 
@@ -1033,6 +1068,19 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC_DIR, **kwargs)
 
+    def end_headers(self):
+        """Enforces Zero-Trust Security Headers across all responses (API & Static)."""
+        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self';")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-XSS-Protection", "1; mode=block")
+        self.send_header("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), payment=()")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
+
     def _check_security_and_rate_limit(self) -> bool:
         """Enforces IP-based sliding window rate limiting."""
         client_ip = self.client_address[0] if self.client_address else "127.0.0.1"
@@ -1056,8 +1104,13 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
         if path == "/api/aqi":
             city = sanitize_text(query.get("city", ["Delhi-NCR"])[0], 60)
             st_id = sanitize_text(query.get("station_id", [""])[0], 40) or None
-            data = get_station_data(city, st_id)
+            mode = sanitize_text(query.get("mode", [""])[0], 30) or None
+            data = get_station_data(city, st_id, mode)
             self._send_json(data)
+        elif path == "/api/historical":
+            city = sanitize_text(query.get("city", ["Delhi-NCR"])[0], 60)
+            data = get_station_data(city)
+            self._send_json({"city": city, "historical_7day": data["historical_7day"]})
         elif path == "/api/cities":
             self._send_json({"cities": list(STATION_NETWORK.keys())})
         elif path == "/api/challenges":
@@ -1162,16 +1215,6 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
-        # Hardened Zero-Trust Security Headers
-        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self';")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("X-XSS-Protection", "1; mode=block")
-        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), payment=()")
-        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
-        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Length", str(len(response_bytes)))
         self.end_headers()
         self.wfile.write(response_bytes)

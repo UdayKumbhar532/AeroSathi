@@ -103,7 +103,7 @@
         <!-- Live Station & Attribution Banner -->
         <div class="station-meta-bar">
           <div class="sm-left">
-            <span class="pulse-dot-live"></span>
+            <span class="pulse-dot-live" id="live-pulse-indicator"></span>
             <strong>Monitoring Station:</strong>
             <span id="station-name-display" class="station-title">Anand Vihar, Delhi - DPCC Station #04</span>
             <span class="meta-divider">&bull;</span>
@@ -111,7 +111,28 @@
           </div>
           <div class="sm-right">
             <span class="update-time" id="station-updated-display">Updated 12m ago</span>
+            <span class="badge warning" id="stale-warning-badge" style="display:none;" role="status">⚠️ Stale Data Warning</span>
             <span class="badge verified" id="source-attribution-badge">CPCB & OpenAQ Live Feed</span>
+            <button id="mode-toggle-btn" class="feed-toggle-btn" aria-label="Toggle Demo Simulation Mode">🟢 Live CPCB Feed</button>
+            <button id="simulate-missing-btn" class="feed-toggle-btn secondary" aria-label="Test Missing Data Rule">🧪 Test CPCB Rule</button>
+          </div>
+        </div>
+
+        <!-- Visibly Labelled Fallback/Demo Mode Banner -->
+        <div id="simulated-banner" class="simulated-warning-banner" style="display: none;" role="alert">
+          <span class="banner-icon" aria-hidden="true">🔶</span>
+          <div class="banner-text">
+            <strong>FALLBACK / DEMO MODE ACTIVE (SIMULATED DATA):</strong>
+            <span>Currently displaying simulated particulate readings and inversion parameters for demonstration and evaluation.</span>
+          </div>
+        </div>
+
+        <!-- Missing Data CPCB Alert -->
+        <div id="missing-data-alert" class="missing-data-banner" style="display: none;" role="alert">
+          <span class="banner-icon" aria-hidden="true">⚠️</span>
+          <div class="banner-text">
+            <strong>CPCB AQI CALCULATION METHODOLOGY RESTRICTION:</strong>
+            <span>Fewer than 3 criteria pollutants (or no PM2.5/PM10) monitored at this station. Under Indian CPCB standards, an overall AQI score is <strong>UNAVAILABLE</strong>. Raw pollutant measurements are displayed below.</span>
           </div>
         </div>
 
@@ -253,16 +274,22 @@
           </div>
         </div>
 
-        <!-- 24-Hour Diurnal Chart with Convective Window -->
+        <!-- 24-Hour Diurnal Chart with Convective Window & 7-Day Trend Toggle -->
         <div class="chart-container-card">
           <div class="chart-header">
             <div>
-              <h3>24-Hour Diurnal Smog Cycle & Thermal Inversion Height</h3>
-              <p class="chart-subtitle">Notice how afternoon solar radiation breaks the inversion layer (blue line rises) causing PM2.5 (red line) to drop sharply.</p>
+              <h3 id="chart-main-title">24-Hour Diurnal Smog Cycle & Thermal Inversion Height</h3>
+              <p class="chart-subtitle" id="chart-main-subtitle">Notice how afternoon solar radiation breaks the inversion layer (blue line rises) causing PM2.5 (red line) to drop sharply.</p>
             </div>
-            <div class="chart-legend">
-              <span class="leg-item"><span class="leg-dot pm"></span> PM2.5 Concentration (µg/m³)</span>
-              <span class="leg-item"><span class="leg-dot inv"></span> Inversion Ceiling (meters)</span>
+            <div class="chart-controls-row">
+              <div class="chart-view-switch" role="group" aria-label="Chart Period Toggle">
+                <button id="chart-btn-24h" class="chart-toggle-btn active" aria-pressed="true">24-Hour Forecast</button>
+                <button id="chart-btn-7d" class="chart-toggle-btn" aria-pressed="false">7-Day Historical Trend</button>
+              </div>
+              <div class="chart-legend" id="chart-legend">
+                <span class="leg-item"><span class="leg-dot pm"></span> PM2.5 (µg/m³)</span>
+                <span class="leg-item"><span class="leg-dot inv"></span> Inversion Ceiling (m)</span>
+              </div>
             </div>
           </div>
           <div class="chart-canvas-wrap">
@@ -1007,50 +1034,86 @@
           <button class="modal-close-btn" id="onboarding-close-btn">&times;</button>
         </div>
         <div class="modal-body">
-          <p class="onboarding-intro">To tailor low-emission routines and calculate your exact lung protection, answer these 6 quick questions:</p>
+          <p class="onboarding-intro">To tailor low-emission routines and calculate your exact lung protection, answer these 8 quick personalization questions:</p>
           
           <form id="onboarding-form" class="onboarding-form">
             <div class="onboarding-step active">
-              <label>1. Where do you live?</label>
-              <select id="ob-location" class="onboarding-input">
-                <option value="Delhi-NCR">Delhi-NCR, India</option>
-                <option value="Lahore">Lahore, Pakistan</option>
-                <option value="Patna">Patna, India</option>
-                <option value="Lucknow">Lucknow, India</option>
-                <option value="Beijing">Beijing, China</option>
-                <option value="Mumbai">Mumbai, India</option>
-                <option value="London">London, UK</option>
-                <option value="New York">New York, USA</option>
-              </select>
-
-              <label>2. Who lives in your household?</label>
-              <div class="ob-check-grp">
-                <label><input type="checkbox" id="ob-children" checked> Children / Infants</label>
-                <label><input type="checkbox" id="ob-seniors" checked> Elderly Seniors (65+)</label>
-                <label><input type="checkbox" id="ob-asthma" checked> Asthmatic / Allergy Patients</label>
+              <div class="ob-field-group">
+                <label for="ob-location">1. City or Location:</label>
+                <select id="ob-location" class="onboarding-input" aria-label="1. City or Location">
+                  <option value="Delhi-NCR">Delhi-NCR, India</option>
+                  <option value="Lahore">Lahore, Pakistan</option>
+                  <option value="Patna">Patna, India</option>
+                  <option value="Lucknow">Lucknow, India</option>
+                  <option value="Beijing">Beijing, China</option>
+                  <option value="Mumbai">Mumbai, India</option>
+                  <option value="London">London, UK</option>
+                  <option value="New York">New York, USA</option>
+                </select>
               </div>
 
-              <label>3. How do you travel to work/school?</label>
-              <select id="ob-commute" class="onboarding-input">
-                <option value="metro_and_walk">Metro / Train + Walk</option>
-                <option value="two_wheeler">Two-Wheeler (Motorcycle / Scooter)</option>
-                <option value="car_ac">Car with AC</option>
-                <option value="bus">Public Bus</option>
-                <option value="bicycle">Bicycle</option>
-              </select>
+              <div class="ob-field-group">
+                <label for="ob-family-size">2. Family Size (Total Household Members):</label>
+                <input type="number" id="ob-family-size" class="onboarding-input" min="1" max="20" value="4" aria-label="2. Family Size">
+              </div>
 
-              <label>4. What is your cooking & heating setup?</label>
-              <select id="ob-cooking" class="onboarding-input">
-                <option value="lpg">LPG Stove with Exhaust Range Hood</option>
-                <option value="lpg_no_hood">LPG Stove WITHOUT Range Hood</option>
-                <option value="electric_induction">Electric Induction / Clean Energy</option>
-              </select>
+              <div class="ob-field-group">
+                <span class="ob-group-title">3. Household Vulnerable Members:</span>
+                <div class="ob-check-grp">
+                  <label for="ob-children"><input type="checkbox" id="ob-children" checked> Children / Infants (Under 12)</label>
+                  <label for="ob-seniors"><input type="checkbox" id="ob-seniors" checked> Older Adults (Age 65+)</label>
+                  <label for="ob-asthma"><input type="checkbox" id="ob-asthma" checked> Asthmatic / Respiratory Patients</label>
+                </div>
+              </div>
 
-              <label>5. Do you already have an air purifier?</label>
-              <div class="ob-radio-grp">
-                <label><input type="radio" name="ob-purifier" value="yes"> Yes (Commercial HEPA)</label>
-                <label><input type="radio" name="ob-purifier" value="diy"> Yes (DIY Corsi-Rosenthal)</label>
-                <label><input type="radio" name="ob-purifier" value="no" checked> No (Want to build DIY or buy)</label>
+              <div class="ob-field-group">
+                <label for="ob-commute">4. Primary Transportation Method:</label>
+                <select id="ob-commute" class="onboarding-input" aria-label="4. Primary Transportation Method">
+                  <option value="metro_and_walk">Metro / Train + Last-mile Walk</option>
+                  <option value="two_wheeler">Two-Wheeler (Motorcycle / Scooter)</option>
+                  <option value="car_ac">Car with AC / Recirculation</option>
+                  <option value="bus">Public Bus Transit</option>
+                  <option value="bicycle">Bicycle / Walking</option>
+                </select>
+              </div>
+
+              <div class="ob-field-group">
+                <label for="ob-activity">5. Daily Outdoor Activity Level:</label>
+                <select id="ob-activity" class="onboarding-input" aria-label="5. Daily Outdoor Activity Level">
+                  <option value="light">Light (Mostly indoors, brief errands)</option>
+                  <option value="moderate" selected>Moderate (Standard commute, occasional walks)</option>
+                  <option value="active">High (Outdoor sports, running, manual labor)</option>
+                </select>
+              </div>
+
+              <div class="ob-field-group">
+                <label for="ob-cooking">6. Household Cooking Fuel & Ventilation Setup:</label>
+                <select id="ob-cooking" class="onboarding-input" aria-label="6. Household Cooking Fuel & Ventilation Setup">
+                  <option value="lpg" selected>LPG Stove with Range Hood / Exhaust Fan</option>
+                  <option value="lpg_no_hood">LPG Stove WITHOUT Range Hood / Exhaust</option>
+                  <option value="electric_induction">Electric Induction / Clean Energy</option>
+                  <option value="biomass">Biomass / Firewood Chulha</option>
+                </select>
+              </div>
+
+              <div class="ob-field-group">
+                <span class="ob-group-title">7. Do you already have an air purifier?</span>
+                <div class="ob-radio-grp">
+                  <label for="ob-purifier-yes"><input type="radio" id="ob-purifier-yes" name="ob-purifier" value="yes"> Yes (Commercial HEPA)</label>
+                  <label for="ob-purifier-diy"><input type="radio" id="ob-purifier-diy" name="ob-purifier" value="diy"> Yes (DIY Corsi-Rosenthal Box)</label>
+                  <label for="ob-purifier-no"><input type="radio" id="ob-purifier-no" name="ob-purifier" value="no" checked> No (Want to build DIY or buy)</label>
+                </div>
+              </div>
+
+              <div class="ob-field-group">
+                <span class="ob-group-title">8. Main Clean-Air Concerns:</span>
+                <div class="ob-check-grp">
+                  <label for="ob-concern-children"><input type="checkbox" id="ob-concern-children" checked> Child Lung Protection</label>
+                  <label for="ob-concern-asthma"><input type="checkbox" id="ob-concern-asthma" checked> Asthma & Allergy Flare-ups</label>
+                  <label for="ob-concern-seniors"><input type="checkbox" id="ob-concern-seniors" checked> Senior Cardiovascular Health</label>
+                  <label for="ob-concern-commute"><input type="checkbox" id="ob-concern-commute" checked> Commute Smog Exposure</label>
+                  <label for="ob-concern-carbon"><input type="checkbox" id="ob-concern-carbon" checked> Lowering Personal Carbon Footprint</label>
+                </div>
               </div>
             </div>
 

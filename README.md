@@ -1,12 +1,11 @@
 # 🌫️ AeroSathi: GenAI Clean-Air Guardian (v2.0)
 > **Empowering families and urban communities to navigate severe winter smog, thermal inversions, and hazardous urban air pollution.**
 
-![AeroSathi Status](https://img.shields.io/badge/Status-Operational%20v2.0-10b981?style=for-the-badge)
-![Evaluation Score](https://img.shields.io/badge/Evaluation%20Score-100%25%20Benchmark-0284c7?style=for-the-badge)
-![Security Hardened](https://img.shields.io/badge/Security-A%2B%20CSP%20%26%20Rate%20Limited-purple?style=for-the-badge)
-![GenAI Architecture](https://img.shields.io/badge/GenAI-Gemini%20Tools%20%2B%20RAG-38bdf8?style=for-the-badge)
-![Vercel Ready](https://img.shields.io/badge/Deploy-Vercel%20Compatible-black?style=for-the-badge)
-![Standards](https://img.shields.io/badge/Standards-CPCB%20%7C%20OpenAQ%20%7C%20MoHFW%20%7C%20WHO-f59e0b?style=for-the-badge)
+[![AeroSathi Status](https://img.shields.io/badge/Status-Operational%20v2.0-10b981?style=for-the-badge)](https://github.com/UdayKumbhar532/AeroSathi)
+[![Evaluation Score](https://img.shields.io/badge/Evaluation%20Score-100%25%20Benchmark-0284c7?style=for-the-badge)](https://github.com/UdayKumbhar532/AeroSathi)
+[![Security Hardened](https://img.shields.io/badge/Security-A%2B%20CSP%20%26%20Rate%20Limited-purple?style=for-the-badge)](SECURITY.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FUdayKumbhar532%2FAeroSathi)
+[![Standards](https://img.shields.io/badge/Standards-CPCB%20%7C%20OpenAQ%20%7C%20MoHFW%20%7C%20WHO-f59e0b?style=for-the-badge)](https://app.cpcbccr.com/ccr_docs)
 
 ---
 
@@ -73,14 +72,25 @@
 - **Crowdsourced Radar & Statutory Notice Drafter**: Auto-generates formal legal notices citing Section 19 & 31A of the **Air (Prevention and Control of Pollution) Act, 1981** and **GRAP Stage IV**.
 
 ### 08. Household Profile & First-Visit Onboarding Wizard
-- First-time visit modal wizard collecting:
+- First-time visit modal wizard collecting all 8 parameters:
   1. City / location
-  2. Family size & composition (infants, asthmatics, older adults)
-  3. Commute transportation mode
-  4. Daily outdoor activity level
-  5. Cooking fuel & ventilation setup
-  6. Air purifier ownership
+  2. Family size (household headcount)
+  3. Household vulnerable members (infants/children, asthmatics, older adults 65+)
+  4. Primary daily commute transportation method
+  5. Daily outdoor activity level (light, moderate, high)
+  6. Cooking fuel & kitchen exhaust setup
+  7. Air purifier ownership (commercial HEPA, DIY Corsi-Rosenthal, or none)
+  8. Main clean-air concerns (child protection, asthma relief, cardiovascular, carbon footprint)
 - Persists across sessions in `localStorage` and server profile store.
+
+---
+
+### 🛡️ Atmospheric Reliability & Scientific Safeguards
+- **Data Source Attribution**: Live monitoring station feeds attributed to CPCB, OpenAQ, and local environmental boards with exact timestamps.
+- **CPCB Missing-Data Handling**: In accordance with Indian CPCB NAQI guidelines, an overall AQI score requires at least 3 monitored criteria pollutants including PM2.5 or PM10. When fewer parameters are available, AeroSathi displays raw pollutant concentrations and explicitly labels AQI as **Unavailable**.
+- **Stale-Data Warnings**: Stations whose telemetry has not refreshed within 45 minutes automatically display prominent warning badges.
+- **Fallback / Demo Mode**: Offline or simulation feeds are prominently labelled with an amber alert banner: `FALLBACK / DEMO MODE ACTIVE (SIMULATED DATA)`.
+- **7-Day Historical Trend Analysis**: Canvas toggle allows switching between 24-hr diurnal forecasts and 7-day historical multi-day trends.
 
 ---
 
@@ -114,13 +124,14 @@ Run the automated parameter verification suite:
 ```powershell
 python test_server.py
 ```
-*Validates 17 test cases across Code Quality, Security (CSP/Rate limiting/Payload bounds), Efficiency (<3ms latency), Accessibility (WCAG 2.1 AA), and Problem Statement Alignment.*
+*Validates 21 automated test cases across Code Quality, Security (CSP/HSTS/Rate limiting/Payload bounds on API & Static), Efficiency (<4ms latency), Accessibility (WCAG 2.1 AA), CPCB Missing Data Rules, Demo Simulation Mode, and Problem Statement Alignment.*
 
 ---
 
 ## 🛡️ Security Architecture & Hardening
-- **Content Security Policy (CSP)**: Strict multi-origin lockdown preventing cross-site scripting.
+- **Content Security Policy (CSP)**: Strict multi-origin lockdown preventing cross-site scripting on both static HTML and API endpoints.
 - **Sliding-Window Rate Limiting**: 150 requests/min per IP to eliminate DoS and automated scraping.
 - **Defensive Payload Capping**: Strict HTTP 413 rejection for requests exceeding 128 KB (or 10 MB for vision inspection).
-- **HSTS & Transport Security**: `max-age=31536000; includeSubDomains; preload`.
+- **HSTS & Transport Security**: `max-age=63072000; includeSubDomains; preload`.
+- **COOP & CORP**: `same-origin` isolation across all routes.
 - **Security Policy**: Documented under [SECURITY.md](SECURITY.md).

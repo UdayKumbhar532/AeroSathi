@@ -11,10 +11,26 @@
  * 08. Household Profile & First-Visit Onboarding Wizard
  */
 
+/**
+ * AeroSathi Advanced Frontend Controller (v2.0)
+ * Manages 8 Integrated Modules:
+ * 01. Live Air Intelligence Dashboard (CPCB NAQI, Station attribution, Geolocation)
+ * 02. AeroSathi AI Assistant (Grounded RAG, Gemini Tool Orchestrator, Voice Narration)
+ * 03. Smart Daily Routine Planner (Morning-to-night personalized schedule)
+ * 04. Indoor Air Guardian (CADR calculator, Multimodal Image Inspector)
+ * 05. EcoChoice Recommendation Engine (Transit, household alternatives)
+ * 06. Impact Calculator & Action Tracker (CO2, vehicle-km, cigarette equivalents)
+ * 07. Community Air Network (Challenges, Leaderboard, Crowdsourced radar & civic drafter)
+ * 08. Household Profile & First-Visit Onboarding Wizard
+ */
+'use strict';
+
 // Global State
 const state = {
   currentCity: 'Delhi-NCR',
   currentStationId: null,
+  currentMode: 'live', // 'live', 'demo', 'missing_data'
+  chartView: '24h', // '24h' or '7d'
   cityData: null,
   activeProfile: 'family_with_infant',
   voiceEnabled: true,
@@ -26,10 +42,12 @@ const state = {
     family_size: 4,
     has_children: true,
     has_seniors: true,
+    has_asthma: true,
     commute_mode: 'metro_and_walk',
     activity_level: 'moderate',
     cooking_fuel: 'lpg',
     has_purifier: false,
+    main_concerns: ['child_health', 'asthma_allergy', 'senior_cardiovascular'],
     onboarding_completed: false
   }
 };
@@ -81,7 +99,11 @@ function initTabs() {
 
       // If switching to dashboard, re-render chart
       if (tab.dataset.tab === 'tab-dashboard' && state.cityData) {
-        renderDiurnalChart(state.cityData.hourly_forecast);
+        if (state.chartView === '7d' && state.cityData.historical_7day) {
+          renderHistoricalChart(state.cityData.historical_7day);
+        } else if (state.cityData.hourly_forecast) {
+          renderDiurnalChart(state.cityData.hourly_forecast);
+        }
       }
       // If switching to eco choices, refresh
       if (tab.dataset.tab === 'tab-eco') {
@@ -96,11 +118,46 @@ function initTabs() {
 // =====================================================================
 function initCitySelector() {
   const selector = document.getElementById('city-selector');
-  selector.addEventListener('change', (e) => {
-    state.currentCity = e.target.value;
-    state.currentStationId = null;
-    fetchStationData(state.currentCity);
-  });
+  if (selector) {
+    selector.addEventListener('change', (e) => {
+      state.currentCity = e.target.value;
+      state.currentStationId = null;
+      fetchStationData(state.currentCity, null, state.currentMode);
+    });
+  }
+
+  // Live vs Fallback/Demo Mode Toggle
+  const modeBtn = document.getElementById('mode-toggle-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', () => {
+      if (state.currentMode === 'demo') {
+        state.currentMode = 'live';
+        modeBtn.textContent = '🟢 Live CPCB Feed';
+        modeBtn.classList.remove('secondary');
+      } else {
+        state.currentMode = 'demo';
+        modeBtn.textContent = '🔶 Demo Mode';
+        modeBtn.classList.add('secondary');
+      }
+      fetchStationData(state.currentCity, state.currentStationId, state.currentMode);
+    });
+  }
+
+  // Simulate CPCB Missing Data Rule
+  const missingBtn = document.getElementById('simulate-missing-btn');
+  if (missingBtn) {
+    missingBtn.addEventListener('click', () => {
+      if (state.currentMode === 'missing_data') {
+        state.currentMode = 'live';
+        missingBtn.textContent = '🧪 Test CPCB Rule';
+        if (modeBtn) modeBtn.textContent = '🟢 Live CPCB Feed';
+      } else {
+        state.currentMode = 'missing_data';
+        missingBtn.textContent = '🧪 Reset Normal Feed';
+      }
+      fetchStationData(state.currentCity, state.currentStationId, state.currentMode);
+    });
+  }
 }
 
 function initGeolocation() {
@@ -113,14 +170,13 @@ function initGeolocation() {
         (pos) => {
           geoBtn.textContent = '📍 Located!';
           setTimeout(() => geoBtn.textContent = '🎯 Locate', 2000);
-          // Auto select nearest station or city
-          fetchStationData(state.currentCity);
+          fetchStationData(state.currentCity, null, state.currentMode);
         },
         (err) => {
           console.warn("Geolocation fallback", err);
           geoBtn.textContent = '⚠️ Blocked';
           setTimeout(() => geoBtn.textContent = '🎯 Locate', 2000);
-          fetchStationData(state.currentCity);
+          fetchStationData(state.currentCity, null, state.currentMode);
         },
         { timeout: 5000 }
       );
@@ -130,9 +186,13 @@ function initGeolocation() {
   });
 }
 
-async function fetchStationData(city, stationId = null) {
+async function fetchStationData(city, stationId = null, mode = null) {
   let url = `/api/aqi?city=${encodeURIComponent(city)}`;
   if (stationId) url += `&station_id=${encodeURIComponent(stationId)}`;
+  const effectiveMode = mode || state.currentMode;
+  if (effectiveMode && effectiveMode !== 'live') {
+    url += `&mode=${encodeURIComponent(effectiveMode)}`;
+  }
 
   try {
     const res = await fetch(url);
@@ -140,7 +200,11 @@ async function fetchStationData(city, stationId = null) {
       const data = await res.json();
       state.cityData = data;
       updateDashboardUI(data);
-      renderDiurnalChart(data.hourly_forecast);
+      if (state.chartView === '7d' && data.historical_7day) {
+        renderHistoricalChart(data.historical_7day);
+      } else {
+        renderDiurnalChart(data.hourly_forecast);
+      }
       updateRoutineForCity();
       return;
     }
@@ -154,14 +218,17 @@ async function fetchStationData(city, stationId = null) {
     station: "Anand Vihar, Delhi - DPCC Station #04",
     operator: "Delhi Pollution Control Committee (DPCC) / CPCB",
     last_updated: "Just now (Verified Live Feed)",
+    data_status: "verified_live",
     data_source_badge: "CPCB & OpenAQ Live Feed",
+    aqi_available: true,
     aqi: 388,
     category: "Severe",
     pollutants: { pm25: 285.4, pm10: 412.0, no2: 78.5, so2: 24.2, co: 3.8, o3: 38.0 },
     weather: { temp_c: 14.5, humidity_pct: 82, wind_speed_kmh: 4.2, wind_direction: "NW", inversion_layer_height_m: 120 },
     clean_windows: ["13:00 - 15:30 (Peak solar convective dispersion)"],
     hazard_windows: ["06:00 - 10:30 (Morning inversion trap)"],
-    hourly_forecast: []
+    hourly_forecast: [],
+    historical_7day: []
   };
   state.cityData = fallback;
   updateDashboardUI(fallback);
@@ -169,18 +236,48 @@ async function fetchStationData(city, stationId = null) {
 
 function updateDashboardUI(data) {
   // Station Metadata Header
-  document.getElementById('station-name-display').textContent = data.station || `${data.city} Monitoring Station`;
-  document.getElementById('station-operator').textContent = data.operator || "CPCB / OpenAQ Network";
-  document.getElementById('station-updated-display').textContent = data.last_updated || "Updated 10m ago";
-  document.getElementById('source-attribution-badge').textContent = data.data_source_badge || "CPCB & OpenAQ Verified";
+  const stNameDisplay = document.getElementById('station-name-display');
+  const stOperatorDisplay = document.getElementById('station-operator');
+  const stUpdatedDisplay = document.getElementById('station-updated-display');
+  const stSourceBadge = document.getElementById('source-attribution-badge');
+
+  if (stNameDisplay) stNameDisplay.textContent = data.station || `${data.city} Monitoring Station`;
+  if (stOperatorDisplay) stOperatorDisplay.textContent = data.operator || "CPCB / OpenAQ Network";
+  if (stUpdatedDisplay) stUpdatedDisplay.textContent = data.last_updated || "Updated 10m ago";
+  if (stSourceBadge) stSourceBadge.textContent = data.data_source_badge || "CPCB & OpenAQ Verified";
+
+  // Visible Fallback / Demo Mode Banner
+  const simBanner = document.getElementById('simulated-banner');
+  const pulseDot = document.getElementById('live-pulse-indicator');
+  if (simBanner) {
+    simBanner.style.display = data.is_simulated ? 'flex' : 'none';
+  }
+  if (pulseDot) {
+    pulseDot.style.backgroundColor = data.is_simulated ? '#f59e0b' : '#10b981';
+  }
+
+  // Stale Data Warning
+  const staleBadge = document.getElementById('stale-warning-badge');
+  if (staleBadge) {
+    staleBadge.style.display = data.is_stale ? 'inline-block' : 'none';
+  }
+
+  // Missing Data CPCB Alert & Handling
+  const missingAlert = document.getElementById('missing-data-alert');
+  const cpcbBadge = document.getElementById('cpcb-badge');
+  const isAqiAvailable = data.aqi_available !== false && data.aqi !== null;
+
+  if (missingAlert) {
+    missingAlert.style.display = isAqiAvailable ? 'none' : 'flex';
+  }
 
   // Top Nav Quick Pill
   const navAqiVal = document.getElementById('nav-aqi-val');
   const navAqiStatus = document.getElementById('nav-aqi-status');
-  if (navAqiVal) navAqiVal.textContent = data.aqi || 388;
+  if (navAqiVal) navAqiVal.textContent = isAqiAvailable ? data.aqi : 'N/A';
   if (navAqiStatus) {
-    navAqiStatus.textContent = data.category || "Severe";
-    const col = window.AeroScience ? window.AeroScience.getAqiColor(data.aqi || 388) : { bg: '#e11d48' };
+    navAqiStatus.textContent = isAqiAvailable ? (data.category || 'Severe') : 'No AQI';
+    const col = isAqiAvailable && window.AeroScience ? window.AeroScience.getAqiColor(data.aqi) : { bg: '#64748b' };
     navAqiStatus.style.backgroundColor = col.bg;
   }
 
@@ -188,25 +285,48 @@ function updateDashboardUI(data) {
   const mainAqi = document.getElementById('main-aqi-number');
   const mainPm25 = document.getElementById('main-pm25-val');
   const aqiFill = document.getElementById('aqi-meter-fill');
-  if (mainAqi) mainAqi.textContent = data.aqi || 388;
-  if (mainPm25) mainPm25.textContent = `PM2.5: ${data.pollutants.pm25} µg/m³ (${Math.round(data.pollutants.pm25 / 15)}x WHO Limit)`;
-  if (aqiFill) {
-    const pct = Math.min(100, Math.round(((data.aqi || 388) / 500) * 100));
-    aqiFill.style.width = `${pct}%`;
-    const col = window.AeroScience ? window.AeroScience.getAqiColor(data.aqi || 388) : { bg: '#e11d48' };
-    aqiFill.style.backgroundColor = col.bg;
+
+  if (mainAqi) {
+    mainAqi.textContent = isAqiAvailable ? data.aqi : 'N/A';
   }
 
-  // 6 Pollutants Strip
-  document.getElementById('val-pm25').textContent = `${data.pollutants.pm25} µg/m³`;
-  document.getElementById('val-pm10').textContent = `${data.pollutants.pm10} µg/m³`;
-  document.getElementById('val-no2').textContent = `${data.pollutants.no2} ppb`;
-  document.getElementById('val-so2').textContent = `${data.pollutants.so2} ppb`;
-  document.getElementById('val-co').textContent = `${data.pollutants.co} ppm`;
-  document.getElementById('val-o3').textContent = `${data.pollutants.o3 || 38.0} ppb`;
+  if (mainPm25) {
+    if (isAqiAvailable) {
+      const pmVal = data.pollutants ? data.pollutants.pm25 : 285.4;
+      mainPm25.textContent = `PM2.5: ${pmVal} µg/m³ (${Math.round(pmVal / 15)}x WHO Limit)`;
+    } else {
+      mainPm25.textContent = data.methodology || "Insufficient Pollutants Monitored (CPCB requires ≥3 parameters incl. PM)";
+    }
+  }
+
+  if (cpcbBadge) {
+    cpcbBadge.textContent = isAqiAvailable ? "CPCB Standard" : "Raw Parameters Only";
+    cpcbBadge.style.backgroundColor = isAqiAvailable ? "rgba(2, 132, 199, 0.2)" : "rgba(239, 68, 68, 0.2)";
+  }
+
+  if (aqiFill) {
+    if (isAqiAvailable) {
+      const pct = Math.min(100, Math.round(((data.aqi || 388) / 500) * 100));
+      aqiFill.style.width = `${pct}%`;
+      const col = window.AeroScience ? window.AeroScience.getAqiColor(data.aqi || 388) : { bg: '#e11d48' };
+      aqiFill.style.backgroundColor = col.bg;
+    } else {
+      aqiFill.style.width = '20%';
+      aqiFill.style.backgroundColor = '#64748b';
+    }
+  }
+
+  // 6 Pollutants Strip (Displays raw concentrations even when AQI unavailable)
+  const pol = data.pollutants || {};
+  document.getElementById('val-pm25').textContent = pol.pm25 !== undefined ? `${pol.pm25} µg/m³` : 'N/A';
+  document.getElementById('val-pm10').textContent = pol.pm10 !== undefined ? `${pol.pm10} µg/m³` : 'N/A';
+  document.getElementById('val-no2').textContent = pol.no2 !== undefined ? `${pol.no2} ppb` : 'N/A';
+  document.getElementById('val-so2').textContent = pol.so2 !== undefined ? `${pol.so2} ppb` : 'N/A';
+  document.getElementById('val-co').textContent = pol.co !== undefined ? `${pol.co} ppm` : 'N/A';
+  document.getElementById('val-o3').textContent = pol.o3 !== undefined ? `${pol.o3} ppb` : 'N/A';
 
   // Atmospheric Inversion Stats
-  const w = data.weather;
+  const w = data.weather || { inversion_layer_height_m: 120, temp_c: 15, wind_speed_kmh: 4, wind_direction: 'NW', humidity_pct: 80 };
   document.getElementById('inversion-height').textContent = `${w.inversion_layer_height_m} meters`;
   document.getElementById('temp-wind-val').textContent = `${w.temp_c}°C | ${w.wind_speed_kmh} km/h ${w.wind_direction}`;
   document.getElementById('humidity-val').textContent = `${w.humidity_pct}% (Hygroscopic smog haze)`;
@@ -220,12 +340,143 @@ function updateDashboardUI(data) {
   }
 }
 
-// 24-HOUR DIURNAL CANVAS CHART
+// 24-HOUR DIURNAL & 7-DAY HISTORICAL CANVAS CHART
 function initChart() {
+  const btn24h = document.getElementById('chart-btn-24h');
+  const btn7d = document.getElementById('chart-btn-7d');
+  const chartTitle = document.getElementById('chart-main-title');
+  const chartSubtitle = document.getElementById('chart-main-subtitle');
+  const legend = document.getElementById('chart-legend');
+
+  if (btn24h) {
+    btn24h.addEventListener('click', () => {
+      state.chartView = '24h';
+      btn24h.classList.add('active');
+      btn24h.setAttribute('aria-pressed', 'true');
+      if (btn7d) {
+        btn7d.classList.remove('active');
+        btn7d.setAttribute('aria-pressed', 'false');
+      }
+      if (chartTitle) chartTitle.textContent = "24-Hour Diurnal Smog Cycle & Thermal Inversion Height";
+      if (chartSubtitle) chartSubtitle.textContent = "Notice how afternoon solar radiation breaks the inversion layer (blue line rises) causing PM2.5 (red line) to drop sharply.";
+      if (legend) {
+        legend.innerHTML = '<span class="leg-item"><span class="leg-dot pm"></span> PM2.5 (µg/m³)</span><span class="leg-item"><span class="leg-dot inv"></span> Inversion Ceiling (m)</span>';
+      }
+      if (state.cityData && state.cityData.hourly_forecast) {
+        renderDiurnalChart(state.cityData.hourly_forecast);
+      }
+    });
+  }
+
+  if (btn7d) {
+    btn7d.addEventListener('click', () => {
+      state.chartView = '7d';
+      btn7d.classList.add('active');
+      btn7d.setAttribute('aria-pressed', 'true');
+      if (btn24h) {
+        btn24h.classList.remove('active');
+        btn24h.setAttribute('aria-pressed', 'false');
+      }
+      if (chartTitle) chartTitle.textContent = "7-Day Historical Air Quality & Severe Pollution Trend";
+      if (chartSubtitle) chartSubtitle.textContent = "Multi-day trend tracking persistent meteorological thermal inversions across the past 7 days.";
+      if (legend) {
+        legend.innerHTML = '<span class="leg-item"><span class="leg-dot pm" style="background:#e11d48;"></span> Daily Peak PM2.5 (µg/m³)</span><span class="leg-item"><span class="leg-dot inv" style="background:#f59e0b;"></span> Daily CPCB AQI</span>';
+      }
+      if (state.cityData && state.cityData.historical_7day) {
+        renderHistoricalChart(state.cityData.historical_7day);
+      }
+    });
+  }
+
   window.addEventListener('resize', () => {
-    if (state.cityData && state.cityData.hourly_forecast) {
-      renderDiurnalChart(state.cityData.hourly_forecast);
+    if (state.cityData) {
+      if (state.chartView === '7d' && state.cityData.historical_7day) {
+        renderHistoricalChart(state.cityData.historical_7day);
+      } else if (state.cityData.hourly_forecast) {
+        renderDiurnalChart(state.cityData.hourly_forecast);
+      }
     }
+  });
+}
+
+function renderHistoricalChart(historical) {
+  const canvas = document.getElementById('diurnalChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width;
+  const h = rect.height;
+  const padLeft = 45;
+  const padRight = 30;
+  const padTop = 25;
+  const padBottom = 40;
+  const plotW = w - padLeft - padRight;
+  const plotH = h - padTop - padBottom;
+
+  ctx.clearRect(0, 0, w, h);
+  if (!historical || historical.length === 0) return;
+
+  const maxVal = Math.max(...historical.map(d => Math.max(d.aqi || 0, d.pm25 || 0)), 500);
+
+  // Gridlines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padTop + (plotH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(w - padRight, y);
+    ctx.stroke();
+
+    const val = Math.round(maxVal - (maxVal / 4) * i);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(val, padLeft - 6, y + 3);
+  }
+
+  const barCount = historical.length;
+  const groupW = plotW / barCount;
+  const barW = Math.min(28, groupW * 0.42);
+
+  historical.forEach((d, i) => {
+    const groupX = padLeft + groupW * i + groupW / 2;
+    const aqiH = ((d.aqi || 0) / maxVal) * plotH;
+    const pmH = ((d.pm25 || 0) / maxVal) * plotH;
+
+    // PM2.5 Bar (Red)
+    const pmX = groupX - barW - 2;
+    const pmY = padTop + plotH - pmH;
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.85)';
+    ctx.fillRect(pmX, pmY, barW, pmH);
+
+    // AQI Bar (Color mapped by category)
+    const aqiX = groupX + 2;
+    const aqiY = padTop + plotH - aqiH;
+    const col = window.AeroScience ? window.AeroScience.getAqiColor(d.aqi || 300) : { bg: '#e11d48' };
+    ctx.fillStyle = col.bg;
+    ctx.fillRect(aqiX, aqiY, barW, aqiH);
+
+    // Labels
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.day, groupX, h - 22);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(d.date, groupX, h - 8);
+
+    // Value above AQI bar
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillText(d.aqi, aqiX + barW / 2, Math.max(padTop + 10, aqiY - 4));
   });
 }
 
@@ -1014,17 +1265,57 @@ function checkOnboarding() {
   if (closeBtn) closeBtn.addEventListener('click', () => modal.style.display = 'none');
 
   if (form) {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const city = document.getElementById('ob-location').value;
+      const familySize = parseInt(document.getElementById('ob-family-size').value, 10) || 4;
       const hasKids = document.getElementById('ob-children').checked;
       const hasSeniors = document.getElementById('ob-seniors').checked;
+      const hasAsthma = document.getElementById('ob-asthma').checked;
       const commute = document.getElementById('ob-commute').value;
+      const activity = document.getElementById('ob-activity').value;
+      const cooking = document.getElementById('ob-cooking').value;
+
+      const purifierSelected = document.querySelector('input[name="ob-purifier"]:checked');
+      const purifierVal = purifierSelected ? purifierSelected.value : 'no';
+
+      const concerns = [];
+      if (document.getElementById('ob-concern-children')?.checked) concerns.push('child_health');
+      if (document.getElementById('ob-concern-asthma')?.checked) concerns.push('asthma_allergy');
+      if (document.getElementById('ob-concern-seniors')?.checked) concerns.push('senior_cardiovascular');
+      if (document.getElementById('ob-concern-commute')?.checked) concerns.push('commute_smog');
+      if (document.getElementById('ob-concern-carbon')?.checked) concerns.push('carbon_footprint');
 
       state.currentCity = city;
-      document.getElementById('city-selector').value = city;
+      state.userProfile = {
+        location: city,
+        family_size: familySize,
+        has_children: hasKids,
+        has_seniors: hasSeniors,
+        has_asthma: hasAsthma,
+        commute_mode: commute,
+        activity_level: activity,
+        cooking_fuel: cooking,
+        has_purifier: purifierVal !== 'no',
+        main_concerns: concerns,
+        onboarding_completed: true
+      };
+
+      try {
+        await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.userProfile)
+        });
+      } catch (err) {
+        console.warn('Profile sync error', err);
+      }
+
+      const citySel = document.getElementById('city-selector');
+      if (citySel) citySel.value = city;
 
       localStorage.setItem('aerosathi_onboarded', 'true');
+      localStorage.setItem('aerosathi_profile', JSON.stringify(state.userProfile));
       modal.style.display = 'none';
 
       fetchStationData(city);

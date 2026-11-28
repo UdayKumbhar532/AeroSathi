@@ -82,7 +82,14 @@ def run_tests():
         assert "max-age=" in headers.get("Strict-Transport-Security", ""), "Missing HSTS header"
         assert "default-src" in headers.get("Content-Security-Policy", ""), "Missing Content-Security-Policy"
         assert "same-origin" in headers.get("Cross-Origin-Opener-Policy", ""), "Missing COOP header"
-    test("P2.1: Full Zero-Trust Security Headers (CSP, HSTS, nosniff, DENY, COOP)", test_security_headers)
+
+        # Also verify static files have zero-trust security headers
+        static_req = urllib.request.urlopen(f"{BASE_URL}/")
+        static_headers = dict(static_req.headers)
+        assert static_headers.get("X-Content-Type-Options") == "nosniff", "Missing static X-Content-Type-Options"
+        assert static_headers.get("X-Frame-Options") == "DENY", "Missing static X-Frame-Options"
+        assert "default-src" in static_headers.get("Content-Security-Policy", ""), "Missing static Content-Security-Policy"
+    test("P2.1: Full Zero-Trust Security Headers (CSP, HSTS, nosniff, DENY, COOP on API & Static)", test_security_headers)
 
     def test_payload_bounds_capping():
         # Exceeding 128KB limit on standard JSON endpoint should return HTTP 413
@@ -206,6 +213,64 @@ def run_tests():
         data_l = json.loads(req_l.read().decode('utf-8'))
         assert len(data_l["leaderboard"]) >= 3
     test("P5.4: Community challenges & sustainability leaderboard", test_community_network)
+
+    def test_missing_data_cpcb_rule():
+        req = urllib.request.urlopen(f"{BASE_URL}/api/aqi?city=Delhi-NCR&mode=missing_data")
+        assert req.status == 200
+        data = json.loads(req.read().decode('utf-8'))
+        assert data["aqi_available"] is False, "Expected aqi_available to be False when <3 pollutants"
+        assert data["aqi"] is None, "Expected AQI to be None"
+        assert "Insufficient" in data["category"]
+        assert "pm25" in data["pollutants"], "Raw pollutants must still be presented"
+    test("P5.5: CPCB Missing Data Rule (<3 parameters: raw concentrations shown, AQI unavailable)", test_missing_data_cpcb_rule)
+
+    def test_simulated_demo_and_stale_mode():
+        # Demo simulation mode
+        req_demo = urllib.request.urlopen(f"{BASE_URL}/api/aqi?city=Delhi-NCR&mode=demo")
+        data_demo = json.loads(req_demo.read().decode('utf-8'))
+        assert data_demo["is_simulated"] is True
+        assert data_demo["data_status"] == "simulated_demo"
+
+        # Stale feed warning mode
+        req_stale = urllib.request.urlopen(f"{BASE_URL}/api/aqi?city=Delhi-NCR&mode=stale")
+        data_stale = json.loads(req_stale.read().decode('utf-8'))
+        assert data_stale["is_stale"] is True
+        assert "stale" in data_stale["last_updated"].lower()
+    test("P5.6: Fallback / Demo Simulated Mode and Stale Feed Warning flags", test_simulated_demo_and_stale_mode)
+
+    def test_historical_7day_trend():
+        req = urllib.request.urlopen(f"{BASE_URL}/api/historical?city=Delhi-NCR")
+        assert req.status == 200
+        data = json.loads(req.read().decode('utf-8'))
+        assert "historical_7day" in data
+        assert len(data["historical_7day"]) == 7
+        for d in data["historical_7day"]:
+            assert "day" in d and "pm25" in d and "aqi" in d and "category" in d
+    test("P5.7: 7-Day Historical Air Quality & Multi-day Inversion trend dataset", test_historical_7day_trend)
+
+    def test_onboarding_8_parameters():
+        payload = json.dumps({
+            "location": "Patna",
+            "family_size": 5,
+            "has_children": True,
+            "has_seniors": True,
+            "has_asthma": True,
+            "commute_mode": "bus",
+            "activity_level": "light",
+            "cooking_fuel": "electric_induction",
+            "has_purifier": True,
+            "main_concerns": ["child_health", "asthma_allergy"]
+        }).encode('utf-8')
+        req = urllib.request.Request(f"{BASE_URL}/api/profile", data=payload, headers={'Content-Type': 'application/json'})
+        resp = urllib.request.urlopen(req)
+        assert resp.status == 200
+        data = json.loads(resp.read().decode('utf-8'))
+        assert data["success"] is True
+        p = data["profile"]
+        assert p["family_size"] == 5
+        assert p["cooking_fuel"] == "electric_induction"
+        assert "asthma_allergy" in p["main_concerns"]
+    test("P5.8: Onboarding 8-parameter profile state management and synchronization", test_onboarding_8_parameters)
 
     # -------------------------------------------------------------
     # PARAMETER 6: PROBLEM STATEMENT 100% ALIGNMENT VERIFICATION

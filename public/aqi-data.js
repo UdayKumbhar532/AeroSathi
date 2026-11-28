@@ -2,6 +2,7 @@
  * AeroSathi Atmospheric & Epidemiological Algorithms
  * Standards: CPCB, US-EPA, WHO, Berkeley Earth
  */
+'use strict';
 
 const AeroScience = {
   // Convert PM2.5 (ug/m3) to US-EPA / CPCB AQI
