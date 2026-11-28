@@ -21,10 +21,49 @@ import datetime
 import math
 import random
 import re
+import time
+from typing import Dict, List, Optional, Any, Union, Tuple
 
 PORT = int(os.environ.get("PORT", 8080))
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+
+# =====================================================================
+# 0. DEFENSIVE SECURITY & IN-MEMORY SLIDING-WINDOW RATE LIMITER
+# =====================================================================
+class SlidingWindowRateLimiter:
+    """
+    Sliding window token-bucket rate limiter.
+    Limits requests to max_requests per window_seconds per client IP.
+    Protects against DoS flooding and automated resource exhaustion.
+    """
+    def __init__(self, max_requests: int = 150, window_seconds: int = 60) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self.clients: Dict[str, List[float]] = {}
+
+    def is_allowed(self, client_ip: str) -> Tuple[bool, int]:
+        now = time.time()
+        timestamps = self.clients.get(client_ip, [])
+        # Prune expired timestamps
+        valid_timestamps = [t for t in timestamps if now - t < self.window_seconds]
+        if len(valid_timestamps) >= self.max_requests:
+            self.clients[client_ip] = valid_timestamps
+            retry_after = int(self.window_seconds - (now - valid_timestamps[0])) + 1
+            return False, max(1, retry_after)
+        valid_timestamps.append(now)
+        self.clients[client_ip] = valid_timestamps
+        return True, 0
+
+RATE_LIMITER = SlidingWindowRateLimiter(max_requests=150, window_seconds=60)
+
+def sanitize_text(text: Any, max_len: int = 250) -> str:
+    """Sanitizes user input to prevent script injection and buffer overruns."""
+    if not isinstance(text, str):
+        return ""
+    # Strip dangerous HTML/script tags and clamp length
+    clean = re.sub(r'[<>{}\\\x00-\x1f]', '', text)
+    return clean.strip()[:max_len]
 
 # =====================================================================
 # 1. CPCB NATIONAL AIR QUALITY INDEX (NAQI) METHODOLOGY ENGINE
@@ -994,14 +1033,29 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC_DIR, **kwargs)
 
+    def _check_security_and_rate_limit(self) -> bool:
+        """Enforces IP-based sliding window rate limiting."""
+        client_ip = self.client_address[0] if self.client_address else "127.0.0.1"
+        allowed, retry_after = RATE_LIMITER.is_allowed(client_ip)
+        if not allowed:
+            self._send_json(
+                {"error": "Too Many Requests", "message": "Rate limit exceeded. Please retry shortly.", "retry_after": retry_after},
+                status_code=429
+            )
+            return False
+        return True
+
     def do_GET(self):
+        if not self._check_security_and_rate_limit():
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
 
         if path == "/api/aqi":
-            city = query.get("city", ["Delhi-NCR"])[0]
-            st_id = query.get("station_id", [None])[0]
+            city = sanitize_text(query.get("city", ["Delhi-NCR"])[0], 60)
+            st_id = sanitize_text(query.get("station_id", [""])[0], 40) or None
             data = get_station_data(city, st_id)
             self._send_json(data)
         elif path == "/api/cities":
@@ -1019,6 +1073,8 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "status": "healthy",
                 "service": "AeroSathi 8-Module GenAI Server",
                 "version": "2.0.0",
+                "security_hardened": True,
+                "rate_limiter_active": True,
                 "cpcb_standard_enabled": True,
                 "openaq_attribution": True,
                 "rag_enabled": True,
@@ -1028,11 +1084,27 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if not self._check_security_and_rate_limit():
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
-        content_length = int(self.headers.get("Content-Length", 0))
-        post_data = self.rfile.read(content_length)
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except (ValueError, TypeError):
+            content_length = 0
+
+        # Defensive Payload Capping: 10MB for image analysis, 128KB for JSON APIs
+        max_allowed_bytes = 10 * 1024 * 1024 if path == "/api/analyze-image" else 128 * 1024
+        if content_length > max_allowed_bytes:
+            self._send_json(
+                {"error": "Payload Too Large", "message": f"Request body exceeds security threshold ({max_allowed_bytes} bytes max)"},
+                status_code=413
+            )
+            return
+
+        post_data = self.rfile.read(content_length) if content_length > 0 else b"{}"
         try:
             data = json.loads(post_data.decode("utf-8")) if post_data else {}
         except Exception:
@@ -1054,7 +1126,7 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
             res = handle_ai_orchestrator(data)
             self._send_json(res)
         elif path == "/api/rag-search":
-            q = data.get("query", "")
+            q = sanitize_text(data.get("query", ""), 150)
             docs = search_rag_knowledge(q, 3)
             self._send_json({"results": docs})
         elif path == "/api/analyze-image":
@@ -1070,9 +1142,9 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/community-alerts":
             new_alert = {
                 "id": f"alert-{len(COMMUNITY_ALERTS) + 101}",
-                "location": data.get("location", "Urban Sector"),
-                "type": data.get("type", "Biomass / Trash Burning"),
-                "severity": data.get("severity", "High"),
+                "location": sanitize_text(data.get("location", "Urban Sector"), 120),
+                "type": sanitize_text(data.get("type", "Biomass / Trash Burning"), 80),
+                "severity": sanitize_text(data.get("severity", "High"), 20),
                 "reported_at": "Just now",
                 "status": "Submitted to Local Community Watch",
                 "impact": "Local particulate increase logged",
@@ -1089,10 +1161,17 @@ class AeroSathiRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+        # Hardened Zero-Trust Security Headers
+        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self';")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-XSS-Protection", "1; mode=block")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), payment=()")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Length", str(len(response_bytes)))
         self.end_headers()
         self.wfile.write(response_bytes)

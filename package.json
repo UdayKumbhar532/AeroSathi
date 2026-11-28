@@ -1,0 +1,28 @@
+{
+  "name": "aerosathi",
+  "version": "2.0.0",
+  "description": "GenAI-Powered Winter Smog & Urban Air Resilience Companion for Families and Communities",
+  "main": "server.py",
+  "scripts": {
+    "start": "python server.py",
+    "test": "python test_server.py"
+  },
+  "keywords": [
+    "air-pollution",
+    "winter-smog",
+    "cpcb",
+    "openaq",
+    "genai",
+    "gemini",
+    "rag",
+    "corsi-rosenthal",
+    "sustainability",
+    "healthtech"
+  ],
+  "author": "Uday Kumbhar",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UdayKumbhar532/AeroSathi.git"
+  }
+}
